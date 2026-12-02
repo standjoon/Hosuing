@@ -67,17 +67,15 @@ button:disabled{cursor:default;opacity:.55}
 .edit-plan{margin-top:12px;border:1px solid #dbe2e8;border-radius:7px;overflow:hidden;background:#f5f8fa}
 #editPlan{display:block;height:clamp(175px,34vh,285px);width:100%;margin:0;border:0;background:#f5f8fa;cursor:pointer}
 #editFloors label:focus-within{color:#205b73;font-weight:700}
-</style><header>공동주택 규모검토 LAB <small>v0.3.22 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.23 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
 
 <details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 DXF (mm, 열린/폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label for="siteLayer">대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label for="limitLayer">건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><div id="regionChoice" hidden><p>건축한계선이 열린 선입니다. 건축 가능한 영역을 직접 선택하세요.</p><svg id="regionPreview" viewBox="0 0 320 260" style="width:100%;background:#f4f6f8"></svg><select id="regionSelect"></select><button id="regionApply" type="button">선택 영역 확정</button></div><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
 <label for="allowedTypes">사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A">
-<label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="targetTolerance">목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"><label><input id="allowOverTarget" type="checkbox" style="width:auto"> 목표 초과 허용 (허용 오차 범위 내)</label><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="spacingMode">자동 배치 이격 기준</label><select id="spacingMode">
-<option value="envelope">전방향 외곽 이격</option><option value="window">채광창 방향 이격 (실험)</option></select>
-<label for="layoutGoal">배치 목표 (필수)</label><select id="layoutGoal" required>
-<option value="">배치 목표를 선택하세요</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
+<label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="targetTolerance">목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"><label><input id="allowOverTarget" type="checkbox" style="width:auto"> 목표 초과 허용 (허용 오차 범위 내)</label><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="layoutGoal">배치 목표 (선택)</label><select id="layoutGoal">
+<option value="">목표 세대수 우선</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
 <div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25"></div>
 <label for="northAngle">북향 각도 (CAD +Y 기준 시계방향 °)</label><input id="northAngle" type="number" value="0" step="1"><label for="southRange">정남 기준 허용 각도 (±°)</label><input id="southRange" type="number" min="0" max="85" value="60"><label for="rotationStep">회전 탐색 간격</label><select id="rotationStep"><option value="15">15°</option><option value="5">5° (느림)</option><option value="30">30°</option></select><small>전 세대 남향 필수 · 주채광면 미확인 후보 제외 · 동일 동 내부 차폐 검토</small><label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
 <label><input id="preferStep" type="checkbox" style="width:auto"> 동일 세대수에서 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
@@ -1108,7 +1106,6 @@ $('layoutGoal').onchange=()=>{
   clearLayoutGoalResult();
 };
 $('plazaSize').oninput=clearLayoutGoalResult;
-$('spacingMode').onchange=clearLayoutGoalResult;
 
 function findCentralPlaza(size,boundary,land) {
   const [x0,y0,x1,y1]=bounds(boundary);
@@ -1153,7 +1150,6 @@ await new Promise(resolve=>setTimeout(resolve,40));
 if(!site||!limit)throw Error(siteError);
 if(unitLoading||regulationLoading)throw Error('DXF 또는 법규자료를 읽는 중입니다.');
 const goal=$('layoutGoal').value;
-if(goal!=='plaza'&&goal!=='fewest')throw Error('먼저 배치 목표를 선택하세요.');
 const trialTemplates=$('trial').checked?referencePlans.map(referenceEnvelope):[];
 const assemblies=unitModules.filter(item=>item.assembled);
 if(coreAssemblyRequested&&!assemblies.length)throw Error('코어에 접합 가능한 유닛을 두 개 이상 찾지 못했습니다. UNIT_JOIN 길이와 위치를 확인하세요.');
@@ -1179,7 +1175,7 @@ const lower=Math.ceil(t*(1-tolerance/100)-1e-9);
 const upper=$('allowOverTarget').checked?Math.floor(t*(1+tolerance/100)+1e-9):t;
 const errorOf=n=>Math.abs(t-n);
 const preferStep=$('preferStep').checked;
-const directional=$('spacingMode').value==='window';
+const directional=false;
 const confirmed=confirmedRegulations(h,input.f,input.r,directional);
 const f=confirmed.floors,r=confirmed.ratio;
 const maxStep=Number($('floorStep').value||0);
@@ -1276,7 +1272,7 @@ function profilesFor(building,floorStart){
 function rank(state){
   const occupied=[1,2,4,8].filter(mask=>state.sectors&mask).length;
   return [errorOf(state.count),state.count>t?1:0,preferStep&&!state.stepped?1:0,
-    goal==='fewest'?state.items.length:-occupied,state.cost];
+    goal==='fewest'?state.items.length:goal==='plaza'?-occupied:0,state.cost];
 }
 function better(a,b){
   if(!b)return true;
@@ -1385,7 +1381,7 @@ const outcome=best.length ? best.length+'개 동 · '+score+' / '+t+'세대'+(sc
   fixed?'고정 '+fixed+'개 동 조건에서 배치안을 찾지 못했습니다.':'배치 결과 없음';
 const trial=best.some(item=>item.m.referenceOnly) ?
   ' · 실험 배치' : '';
-feedback.textContent=(best.length?'ALT '+altNumber+' · ':'')+(plaza?'중앙광장 '+plaza.size/1000+' × '+plaza.size/1000+' m':'최소 동수')+' · '+outcome+trial;
+feedback.textContent=(best.length?'ALT '+altNumber+' · ':'')+(plaza?'중앙광장 '+plaza.size/1000+' × '+plaza.size/1000+' m':goal==='fewest'?'최소 동수':'목표 세대수 우선')+' · '+outcome+trial;
 feedback.textContent+=rejectionText;
 feedback.textContent+=' · 탐색 '+completed+'회 · 목표 범위 '+lower+'~'+upper+'세대';
 if(confirmed.applied.length)feedback.textContent+=' · 확인 규칙 '+confirmed.applied.length+'개';
