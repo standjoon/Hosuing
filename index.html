@@ -74,13 +74,13 @@ button:disabled{cursor:default;opacity:.55}
 
 <details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 DXF (mm, 열린/폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label for="siteLayer">대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label for="limitLayer">건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><div id="regionChoice" hidden><p>건축한계선이 열린 선입니다. 건축 가능한 영역을 직접 선택하세요.</p><svg id="regionPreview" viewBox="0 0 320 260" style="width:100%;background:#f4f6f8"></svg><select id="regionSelect"></select><button id="regionApply" type="button">선택 영역 확정</button></div><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
 <label for="allowedTypes">사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A">
-<label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="spacingMode">자동 배치 이격 기준</label><select id="spacingMode">
+<label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="targetTolerance">목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"><label><input id="allowOverTarget" type="checkbox" style="width:auto"> 목표 초과 허용 (허용 오차 범위 내)</label><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="spacingMode">자동 배치 이격 기준</label><select id="spacingMode">
 <option value="envelope">전방향 외곽 이격</option><option value="window">채광창 방향 이격 (실험)</option></select>
 <label for="layoutGoal">배치 목표 (필수)</label><select id="layoutGoal" required>
 <option value="">배치 목표를 선택하세요</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
 <div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25"></div>
 <label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
-<label><input id="preferStep" type="checkbox" style="width:auto"> 목표 미달이어도 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
+<label><input id="preferStep" type="checkbox" style="width:auto"> 동일 세대수에서 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
 <canvas id="canvas" aria-label="주동 배치도"></canvas>
 <div class="summary-panel">
 <table class="summary-table" aria-describedby="outdoorNote">
@@ -1173,6 +1173,12 @@ if(!templates.length)throw Error(referencePlans.length ?
   '배치에 사용할 유닛 DXF 또는 주동 외곽이 없습니다. 업로드 상태를 확인하세요.');
 const input=settings();
 const {h,t}=input;
+const tolerance=Number($('targetTolerance').value);
+if(!Number.isFinite(tolerance)||tolerance<0||tolerance>10)throw Error('목표 허용 오차는 0~10%입니다.');
+const lower=Math.ceil(t*(1-tolerance/100)-1e-9);
+const upper=$('allowOverTarget').checked?Math.floor(t*(1+tolerance/100)+1e-9):t;
+const errorOf=n=>Math.abs(t-n);
+const preferStep=$('preferStep').checked;
 const directional=$('spacingMode').value==='window';
 const confirmed=confirmedRegulations(h,input.f,input.r,directional);
 const f=confirmed.floors,r=confirmed.ratio;
@@ -1197,7 +1203,7 @@ const [x0,y0,x1,y1]=bounds(limit);
 let seed=retry?crypto.getRandomValues(new Uint32Array(1))[0]:42;
 const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const step=Math.max(5000,Math.ceil(Math.max(x1-x0,y1-y0)/45));
-const angles=[0,Math.PI/2,Math.PI/4,-Math.PI/4];
+const angles=[0,Math.PI/2,Math.PI/4,-Math.PI/4,Math.PI/6,-Math.PI/6,Math.PI/3,-Math.PI/3];
 for(const template of templates)template.footprintArea=area(template.poly);
 function candidateGroup(a,offset=0){
   const candidates=[];
@@ -1223,13 +1229,27 @@ const shifted=angles.map(a=>candidateGroup(a,step/2));
 groups.push([...groups[0],...groups[1]],[...groups[2],...groups[3]]);
 const perFloor=h*r;
 const minimumFloors=[f,Math.max(1,Math.round(f*.83)),Math.max(1,Math.round(f*.67)),Math.max(1,Math.round(f*.50))];
-const attempts=240;
-const everyCandidate=groups.slice(0,4).flat();
+const attempts=320;
+const everyCandidate=groups.slice(0,angles.length).flat();
 groups.push(everyCandidate,...shifted.map((group,i)=>[...group,...groups[i]]),
   [...everyCandidate,...shifted.flat()]);
 let best=[],score=0,bestRank=null;
-let steppedBest=null;
 const profileCache=new Map();
+const pairCache=new Map();
+function pairCaps(v,w){
+  const [x0,y0,x1,y1]=v.box,[u0,v0,u1,v1]=w.box;
+  const gap=Math.hypot(Math.max(0,x0-u1,u0-x1),Math.max(0,y0-v1,v0-y1));
+  if(gap>0&&gap>f*perFloor)return [f,f];
+  const forward=v.poseKey<w.poseKey;
+  const key=JSON.stringify(forward?[v.poseKey,w.poseKey]:[w.poseKey,v.poseKey]);
+  let caps=pairCache.get(key);
+  if(!caps){
+    const d=distance(v.p,w.p);
+    caps=forward?placementPairCaps(v,w,d,perFloor,f,directional):placementPairCaps(w,v,d,perFloor,f,directional);
+    if(pairCache.size<100000)pairCache.set(key,caps);
+  }
+  return forward?caps:[caps[1],caps[0]];
+}
 function profilesFor(building,floorStart){
   let byModule=profileCache.get(building.m);
   if(!byModule){byModule=new Map();profileCache.set(building.m,byModule)}
@@ -1237,69 +1257,64 @@ function profilesFor(building,floorStart){
   if(!byModule.has(key))byModule.set(key,stackProfiles(building.m,building.cap,maxStep,floorStart));
   return byModule.get(key);
 }
+function rank(state){
+  const occupied=[1,2,4,8].filter(mask=>state.sectors&mask).length;
+  return [errorOf(state.count),state.count>t?1:0,preferStep&&!state.stepped?1:0,
+    goal==='fewest'?state.items.length:-occupied,state.cost];
+}
+function better(a,b){
+  if(!b)return true;
+  for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]<b[i];}
+  return false;
+}
+const all=groups.at(-1);
+let completed=0;
 for(let k=0;k<attempts;k++){
-  const groupIndex=k<120?k%6:k%groups.length;
-  const c=groups[groupIndex];
-  if(!c.length)continue;
-  const refine=k>=192&&best.length>1;
-  const floorStart=k<96?minimumFloors[Math.floor(k/6)%minimumFloors.length]:
-    k<108?Math.max(1,Math.round(f*.33)):k<120?1:refine?
-      [f,Math.max(1,Math.round(f*.75)),Math.max(1,Math.round(f*.50)),1][Math.floor((k-192)/groups.length)%4]:
-      [f,...minimumFloors,1][Math.floor((k-120)/groups.length)%6];
+  if(k%8===0){feedback.textContent='목표 세대수 최적화 '+k+'/'+attempts+' · 현재 '+score+'/'+t+'세대';await new Promise(resolve=>setTimeout(resolve,0));}
+  const groupIndex=k%groups.length;
+  const pool=k>=96?all:groups[groupIndex];
+  if(!pool.length)continue;
+  const floorStart=[f,...minimumFloors.slice(1),Math.max(1,Math.round(f*.33)),1][Math.floor(k/4)%6];
   const b=[];
-  let nominal=0;
+  let capacity=0;
   function tryAdd(v){
-    if(v.m.units>t)return false;
+    if(v.m.units>upper||v.zoneCap<floorStart||b.some(w=>w.poseKey===v.poseKey))return false;
     let cap=v.zoneCap;
-    if(cap<floorStart)return false;
     const updates=[];
     for(const w of b){
-      const [x0,y0,x1,y1]=v.box;
-      const [u0,v0,u1,v1]=w.box;
-      const gap=Math.hypot(Math.max(0,x0-u1,u0-x1),Math.max(0,y0-v1,v0-y1));
-      if(gap>0&&gap>f*perFloor)continue;
-      const d=distance(v.p,w.p);
-      const [nextCap,otherCap]=placementPairCaps(v,w,d,perFloor,f,directional);
-      if(Math.min(nextCap,otherCap)<floorStart){cap=0;break}
+      const [nextCap,otherCap]=pairCaps(v,w);
+      if(Math.min(nextCap,otherCap)<floorStart)return false;
       cap=Math.min(cap,nextCap);
-      updates.push([w,otherCap]);
+      updates.push([w,Math.min(w.cap,otherCap)]);
     }
     if(cap<floorStart)return false;
-    for(const [w,pairCap] of updates)w.cap=Math.min(w.cap,pairCap);
-    b.push({...v,cap});
-    nominal+=floorStart*v.m.units;
+    const nextCapacity=capacity+cap*v.m.units+updates.reduce((sum,[w,c])=>sum+(c-w.cap)*w.m.units,0);
+    if(b.length&&nextCapacity<capacity&&k%5!==0&&(!fixed||b.length>=fixed))return false;
+    for(const [w,c] of updates)w.cap=c;
+    b.push({...v,cap});capacity=nextCapacity;
     return true;
   }
-  if(refine){
-    const omitted=k%best.length;
-    const omitTwo=k%3===0;
-    best.forEach((v,i)=>{
-      if(i!==omitted&&(!omitTwo||i!==(omitted+1)%best.length))tryAdd(v);
-    });
+  // Remove one or more buildings and rebuild all pairwise caps from scratch.
+  if(k>=96&&best.length&&k%4!==0){
+    const omitted=new Set();
+    const n=1+Math.floor(rand()*Math.min(3,best.length));
+    while(omitted.size<n)omitted.add(Math.floor(rand()*best.length));
+    best.forEach((v,i)=>{if(!omitted.has(i))tryAdd(v)});
   }
-  const retry=k>=120;
-  const pool=refine?groups.at(-1):c;
-  for(let j=0;j<Math.min(pool.length,refine?1050:retry?740:420)&&(nominal<t+f*(retry?4:2)||(fixed&&b.length<fixed));j++){
+  const maxDraws=Math.min(pool.length,k>=96?1000:550);
+  for(let j=0;j<maxDraws;j++){
+    if(capacity>=upper+f*Math.max(...templates.map(m=>m.units))&&(!fixed||b.length>=fixed))break;
+    if(fixed&&b.length>=fixed+2)break;
     let v=pool[Math.floor(rand()*pool.length)];
-    if(retry&&j<b.length+2){
-      const alternate=pool[Math.floor(rand()*pool.length)];
-      if(alternate.m.units/alternate.m.footprintArea>v.m.units/v.m.footprintArea)v=alternate;
+    if(k%3!==0){
+      const alt=pool[Math.floor(rand()*pool.length)];
+      if(alt.zoneCap*alt.m.units/alt.m.footprintArea>v.zoneCap*v.m.units/v.m.footprintArea)v=alt;
     }
     tryAdd(v);
   }
   if(fixed&&b.length<fixed)continue;
-  // Fixed positions give an independent floor cap for each building.
-  // Keep reachable totals and favor balanced floor counts for equal totals.
+  if(best.length&&capacity<Math.min(score,t)&&score<=t)continue;
   const options=new Map([['0:0:0',{count:0,sectors:0,cost:0,items:[],stepped:false}]]);
-  function rank(state) {
-    if(goal==='fewest')return [state.items.length,state.cost];
-    const occupied=[1,2,4,8].filter(mask=>state.sectors&mask).length;
-    return [-occupied,state.cost];
-  }
-  function better(a,b){
-    if(!b)return true;
-    return a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]);
-  }
   for(const building of b){
     const sector=plaza?plazaSector(building,plaza):0;
     const plazaCost=plaza?distanceToPlaza(building,plaza):0;
@@ -1307,37 +1322,33 @@ for(let k=0;k<attempts;k++){
       if(fixed&&state.items.length>=fixed)continue;
       for(const profile of profilesFor(building,floorStart)){
         const total=state.count+profile.households;
-        if(total>t)continue;
-        const sectors=state.sectors|sector;
-        const stepped=state.stepped||profile.stepped;
+        if(total>upper)continue;
+        const sectors=state.sectors|sector,stepped=state.stepped||profile.stepped;
         const key=total+':'+sectors+':'+Number(stepped)+(fixed?':'+(state.items.length+1):'');
-        const cost=state.cost+plazaCost+profile.cost+8+(groupIndex>=4?2:0);
-        const candidate={count:total,sectors,cost,stepped,items:[...state.items,{...building,...profile}]};
+        const candidate={count:total,sectors,stepped,cost:state.cost+plazaCost+profile.cost+8,items:[...state.items,{...building,...profile}]};
         const previous=options.get(key);
-        if(!previous||(goal==='plaza'?cost<previous.cost:better(rank(candidate),rank(previous))))options.set(key,candidate);
+        if(!previous||better(rank(candidate),rank(previous)))options.set(key,candidate);
       }
     }
   }
   for(const state of options.values()){
-    if(fixed&&state.items.length!==fixed)continue;
-    if(retry&&(!state.items.length||
-       (state.count<score&&(!state.stepped||state.count<(steppedBest?.count??0)))||
-       exploredLayouts.has(layoutKey(state.items))))continue;
+    if(!state.items.length||(fixed&&state.items.length!==fixed))continue;
+    if(retry&&exploredLayouts.has(layoutKey(state.items)))continue;
     const candidateRank=rank(state);
-    if(state.stepped&&(!steppedBest||state.count>steppedBest.count||
-        (state.count===steppedBest.count&&better(candidateRank,steppedBest.rank)))){
-      steppedBest={count:state.count,rank:candidateRank,items:state.items};
-    }
-    if(state.count>score||(state.count===score&&better(candidateRank,bestRank))){
-      score=state.count;
-      bestRank=candidateRank;
-      best=state.items;
-    }
+    if(better(candidateRank,bestRank)){score=state.count;bestRank=candidateRank;best=state.items;}
   }
+  completed++;
+  // Once an exact solution exists, retain it and spend a limited extra budget on quality.
+  if(score===t&&k>=159)break;
 }
-if(steppedBest&&(steppedBest.count===score||($('preferStep').checked&&score<t))){
-  score=steppedBest.count;
-  best=steppedBest.items;
+// Recompute all constraints on the selected output before displaying it.
+for(let i=0;i<best.length;i++){
+  const v=best[i];
+  if(!covers(site,v.p)||!covers(limit,v.p)||v.fl>v.zoneCap||(plaza&&distance(v.p,plaza.polygon)<=0))throw Error('최종 배치 경계/층수 검증 실패');
+  for(let j=0;j<i;j++){
+    const w=best[j],caps=placementPairCaps(v,w,distance(v.p,w.p),perFloor,f,directional);
+    if(v.fl>caps[0]||w.fl>caps[1])throw Error('최종 인동거리 검증 실패');
+  }
 }
 if(retry&&!best.length){
   feedback.textContent='이번 탐색에서 새 ALT를 찾지 못했습니다. 현재 배치안을 유지합니다.';
@@ -1353,11 +1364,12 @@ layoutSpacing=h*r;
 layoutConstraints={templates,f,maxStep,directional,zoneRules,t};
 placed=best;
 draw();
-const outcome=best.length ? best.length+'개 동 · '+score+' / '+t+'세대'+(score===t?' · 목표 달성':' · '+(t-score)+'세대 부족') :
+const outcome=best.length ? best.length+'개 동 · '+score+' / '+t+'세대'+(score===t?' · 정확히 목표 달성':(score>=lower&&score<=upper?' · 허용 범위 충족':' · 목표 미달 (탐색 한계, 불가능 확정 아님)')+' · '+(score>t?'+'+(score-t):(score-t))+'세대') :
   fixed?'고정 '+fixed+'개 동 조건에서 배치안을 찾지 못했습니다.':'배치 결과 없음';
 const trial=best.some(item=>item.m.referenceOnly) ?
   ' · 실험 배치' : '';
 feedback.textContent=(best.length?'ALT '+altNumber+' · ':'')+(plaza?'중앙광장 '+plaza.size/1000+' × '+plaza.size/1000+' m':'최소 동수')+' · '+outcome+trial;
+feedback.textContent+=' · 탐색 '+completed+'회 · 목표 범위 '+lower+'~'+upper+'세대';
 if(confirmed.applied.length)feedback.textContent+=' · 확인 규칙 '+confirmed.applied.length+'개';
 if(zoneRules.length)feedback.textContent+=' · 구간 규칙 '+zoneRules.length+'개';
 report();
@@ -1853,7 +1865,14 @@ function report(){
   }
 refreshModel();
 }
-for(let id of ['height','ratio','floors','floorStep','preferStep','target','fixedBuildings','allowedTypes'])$(id).oninput=()=>{placed=[];layoutPlaza=null;draw();report();$('runStatus').textContent='조건이 바뀌었습니다. 자동 배치를 다시 실행하세요.'};$('demo').onclick=demo;window.onresize=draw;$('export').onclick=()=>{if(!site||!limit){$('runStatus').textContent=siteError;return}let lines=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function add(p,l,closed=true){lines.push('0','LWPOLYLINE','100','AcDbEntity','8',l,'100','AcDbPolyline','90',String(p.length),'70',closed?'1':'0');for(let [x,y] of p)lines.push('10',String(x),'20',String(y))}if(dxfBoundaries){
+for(let id of ['height','ratio','floors','floorStep','preferStep','target','targetTolerance','allowOverTarget','fixedBuildings','allowedTypes'])$(id).oninput=()=>{placed=[];layoutPlaza=null;draw();report();$('runStatus').textContent='조건이 바뀌었습니다. 자동 배치를 다시 실행하세요.'};$('demo').onclick=demo;window.onresize=draw;function completeExportDxf(lines){
+const parts=[["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1021", "9", "$ACADMAINTVER", "70", "25", "9", "$DWGCODEPAGE", "3", "ANSI_1252", "9", "$LASTSAVEDBY", "1", "ezdxf", "9", "$INSBASE", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$EXTMIN", "10", "1e+20", "20", "1e+20", "30", "1e+20", "9", "$EXTMAX", "10", "-1e+20", "20", "-1e+20", "30", "-1e+20", "9", "$LIMMIN", "10", "0.0", "20", "0.0", "9", "$LIMMAX", "10", "420.0", "20", "297.0", "9", "$ORTHOMODE", "70", "0", "9", "$REGENMODE", "70", "1", "9", "$FILLMODE", "70", "1", "9", "$QTEXTMODE", "70", "0", "9", "$MIRRTEXT", "70", "1", "9", "$LTSCALE", "40", "1.0", "9", "$ATTMODE", "70", "1", "9", "$TEXTSIZE", "40", "2.5", "9", "$TRACEWID", "40", "1.0", "9", "$TEXTSTYLE", "7", "Standard", "9", "$CLAYER", "8", "0", "9", "$CELTYPE", "6", "ByLayer", "9", "$CECOLOR", "62", "256", "9", "$CELTSCALE", "40", "1.0", "9", "$DISPSILH", "70", "0", "9", "$DIMSCALE", "40", "1.0", "9", "$DIMASZ", "40", "2.5", "9", "$DIMEXO", "40", "0.625", "9", "$DIMDLI", "40", "3.75", "9", "$DIMRND", "40", "0.0", "9", "$DIMDLE", "40", "0.0", "9", "$DIMEXE", "40", "1.25", "9", "$DIMTP", "40", "0.0", "9", "$DIMTM", "40", "0.0", "9", "$DIMTXT", "40", "2.5", "9", "$DIMCEN", "40", "2.5", "9", "$DIMTSZ", "40", "0.0", "9", "$DIMTOL", "70", "0", "9", "$DIMLIM", "70", "0", "9", "$DIMTIH", "70", "0", "9", "$DIMTOH", "70", "0", "9", "$DIMSE1", "70", "0", "9", "$DIMSE2", "70", "0", "9", "$DIMTAD", "70", "1", "9", "$DIMZIN", "70", "8", "9", "$DIMBLK", "1", "", "9", "$DIMASO", "70", "1", "9", "$DIMSHO", "70", "1", "9", "$DIMPOST", "1", "", "9", "$DIMAPOST", "1", "", "9", "$DIMALT", "70", "0", "9", "$DIMALTD", "70", "3", "9", "$DIMALTF", "40", "0.03937007874", "9", "$DIMLFAC", "40", "1.0", "9", "$DIMTOFL", "70", "1", "9", "$DIMTVP", "40", "0.0", "9", "$DIMTIX", "70", "0", "9", "$DIMSOXD", "70", "0", "9", "$DIMSAH", "70", "0", "9", "$DIMBLK1", "1", "", "9", "$DIMBLK2", "1", "", "9", "$DIMSTYLE", "2", "ISO-25", "9", "$DIMCLRD", "70", "0", "9", "$DIMCLRE", "70", "0", "9", "$DIMCLRT", "70", "0", "9", "$DIMTFAC", "40", "1.0", "9", "$DIMGAP", "40", "0.625", "9", "$DIMJUST", "70", "0", "9", "$DIMSD1", "70", "0", "9", "$DIMSD2", "70", "0", "9", "$DIMTOLJ", "70", "0", "9", "$DIMTZIN", "70", "8", "9", "$DIMALTZ", "70", "0", "9", "$DIMALTTZ", "70", "0", "9", "$DIMUPT", "70", "0", "9", "$DIMDEC", "70", "2", "9", "$DIMTDEC", "70", "2", "9", "$DIMALTU", "70", "2", "9", "$DIMALTTD", "70", "3", "9", "$DIMTXSTY", "7", "Standard", "9", "$DIMAUNIT", "70", "0", "9", "$DIMADEC", "70", "0", "9", "$DIMALTRND", "40", "0.0", "9", "$DIMAZIN", "70", "0", "9", "$DIMDSEP", "70", "44", "9", "$DIMATFIT", "70", "3", "9", "$DIMFRAC", "70", "0", "9", "$DIMLDRBLK", "1", "", "9", "$DIMLUNIT", "70", "2", "9", "$DIMLWD", "70", "-2", "9", "$DIMLWE", "70", "-2", "9", "$DIMTMOVE", "70", "0", "9", "$DIMFXL", "40", "1.0", "9", "$DIMFXLON", "70", "0", "9", "$DIMJOGANG", "40", "0.785398163397", "9", "$DIMTFILL", "70", "0", "9", "$DIMTFILLCLR", "70", "0", "9", "$DIMARCSYM", "70", "0", "9", "$DIMLTYPE", "6", "", "9", "$DIMLTEX1", "6", "", "9", "$DIMLTEX2", "6", "", "9", "$LUNITS", "70", "2", "9", "$LUPREC", "70", "4", "9", "$SKETCHINC", "40", "1.0", "9", "$FILLETRAD", "40", "10.0", "9", "$AUNITS", "70", "0", "9", "$AUPREC", "70", "2", "9", "$MENU", "1", ".", "9", "$ELEVATION", "40", "0.0", "9", "$PELEVATION", "40", "0.0", "9", "$THICKNESS", "40", "0.0", "9", "$LIMCHECK", "70", "0", "9", "$CHAMFERA", "40", "0.0", "9", "$CHAMFERB", "40", "0.0", "9", "$CHAMFERC", "40", "0.0", "9", "$CHAMFERD", "40", "0.0", "9", "$SKPOLY", "70", "0", "9", "$TDCREATE", "40", "2461377.3198263887", "9", "$TDUCREATE", "40", "2458532.153996898", "9", "$TDUPDATE", "40", "2461377.3198263887", "9", "$TDUUPDATE", "40", "2458532.1544311", "9", "$TDINDWG", "40", "0.0", "9", "$TDUSRTIMER", "40", "0.0", "9", "$USRTIMER", "70", "1", "9", "$ANGBASE", "50", "0.0", "9", "$ANGDIR", "70", "0", "9", "$PDMODE", "70", "0", "9", "$PDSIZE", "40", "0.0", "9", "$PLINEWID", "40", "0.0", "9", "$SPLFRAME", "70", "0", "9", "$SPLINETYPE", "70", "6", "9", "$SPLINESEGS", "70", "8", "9", "$HANDSEED", "5", "FFFFFF", "9", "$SURFTAB1", "70", "6", "9", "$SURFTAB2", "70", "6", "9", "$SURFTYPE", "70", "6", "9", "$SURFU", "70", "6", "9", "$SURFV", "70", "6", "9", "$UCSBASE", "2", "", "9", "$UCSNAME", "2", "", "9", "$UCSORG", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSXDIR", "10", "1.0", "20", "0.0", "30", "0.0", "9", "$UCSYDIR", "10", "0.0", "20", "1.0", "30", "0.0", "9", "$UCSORTHOREF", "2", "", "9", "$UCSORTHOVIEW", "70", "0", "9", "$UCSORGTOP", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGBOTTOM", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGLEFT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGRIGHT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGFRONT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGBACK", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSBASE", "2", "", "9", "$PUCSNAME", "2", "", "9", "$PUCSORG", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSXDIR", "10", "1.0", "20", "0.0", "30", "0.0", "9", "$PUCSYDIR", "10", "0.0", "20", "1.0", "30", "0.0", "9", "$PUCSORTHOREF", "2", "", "9", "$PUCSORTHOVIEW", "70", "0", "9", "$PUCSORGTOP", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGBOTTOM", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGLEFT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGRIGHT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGFRONT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGBACK", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$USERI1", "70", "0", "9", "$USERI2", "70", "0", "9", "$USERI3", "70", "0", "9", "$USERI4", "70", "0", "9", "$USERI5", "70", "0", "9", "$USERR1", "40", "0.0", "9", "$USERR2", "40", "0.0", "9", "$USERR3", "40", "0.0", "9", "$USERR4", "40", "0.0", "9", "$USERR5", "40", "0.0", "9", "$WORLDVIEW", "70", "1", "9", "$SHADEDGE", "70", "3", "9", "$SHADEDIF", "70", "70", "9", "$TILEMODE", "70", "1", "9", "$MAXACTVP", "70", "64", "9", "$PINSBASE", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PLIMCHECK", "70", "0", "9", "$PEXTMIN", "10", "1e+20", "20", "1e+20", "30", "1e+20", "9", "$PEXTMAX", "10", "-1e+20", "20", "-1e+20", "30", "-1e+20", "9", "$PLIMMIN", "10", "0.0", "20", "0.0", "9", "$PLIMMAX", "10", "420.0", "20", "297.0", "9", "$UNITMODE", "70", "0", "9", "$VISRETAIN", "70", "1", "9", "$PLINEGEN", "70", "0", "9", "$PSLTSCALE", "70", "1", "9", "$TREEDEPTH", "70", "3020", "9", "$CMLSTYLE", "2", "Standard", "9", "$CMLJUST", "70", "0", "9", "$CMLSCALE", "40", "20.0", "9", "$PROXYGRAPHICS", "70", "1", "9", "$MEASUREMENT", "70", "1", "9", "$CELWEIGHT", "370", "-1", "9", "$ENDCAPS", "280", "0", "9", "$JOINSTYLE", "280", "0", "9", "$LWDISPLAY", "290", "0", "9", "$INSUNITS", "70", "4", "9", "$HYPERLINKBASE", "1", "", "9", "$STYLESHEET", "1", "", "9", "$XEDIT", "290", "1", "9", "$CEPSNTYPE", "380", "0", "9", "$PSTYLEMODE", "290", "1", "9", "$FINGERPRINTGUID", "2", "{596AC602-2491-49B8-B66C-0981F2C53CD8}", "9", "$VERSIONGUID", "2", "{B9FA7D7F-67CB-446D-B782-E9721A9E5CAE}", "9", "$EXTNAMES", "290", "1", "9", "$PSVPSCALE", "40", "0.0", "9", "$OLESTARTUP", "290", "0", "9", "$SORTENTS", "280", "127", "9", "$INDEXCTL", "280", "0", "9", "$HIDETEXT", "280", "1", "9", "$XCLIPFRAME", "290", "1", "9", "$HALOGAP", "280", "0", "9", "$OBSCOLOR", "70", "257", "9", "$OBSLTYPE", "280", "0", "9", "$INTERSECTIONDISPLAY", "280", "0", "9", "$INTERSECTIONCOLOR", "70", "257", "9", "$DIMASSOC", "280", "2", "9", "$PROJECTNAME", "1", "", "9", "$CAMERADISPLAY", "290", "0", "9", "$LENSLENGTH", "40", "50.0", "9", "$CAMERAHEIGHT", "40", "0.0", "9", "$STEPSPERSEC", "40", "24.0", "9", "$STEPSIZE", "40", "100.0", "9", "$3DDWFPREC", "40", "2.0", "9", "$PSOLWIDTH", "40", "0.005", "9", "$PSOLHEIGHT", "40", "0.08", "9", "$LOFTANG1", "40", "1.570796326795", "9", "$LOFTANG2", "40", "1.570796326795", "9", "$LOFTMAG1", "40", "0.0", "9", "$LOFTMAG2", "40", "0.0", "9", "$LOFTPARAM", "70", "7", "9", "$LOFTNORMALS", "280", "1", "9", "$LATITUDE", "40", "37.795", "9", "$LONGITUDE", "40", "-122.394", "9", "$NORTHDIRECTION", "40", "0.0", "9", "$TIMEZONE", "70", "-8000", "9", "$LIGHTGLYPHDISPLAY", "280", "1", "9", "$TILEMODELIGHTSYNCH", "280", "1", "9", "$CMATERIAL", "347", "20", "9", "$SOLIDHIST", "280", "0", "9", "$SHOWHIST", "280", "1", "9", "$DWFFRAME", "280", "2", "9", "$DGNFRAME", "280", "2", "9", "$REALWORLDSCALE", "290", "1", "9", "$INTERFERECOLOR", "62", "256", "9", "$CSHADOW", "280", "0", "9", "$SHADOWPLANELOCATION", "40", "0.0", "0", "ENDSEC", "0", "SECTION", "2", "CLASSES", "0", "CLASS", "1", "ACDBDICTIONARYWDFLT", "2", "AcDbDictionaryWithDefault", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "SUN", "2", "AcDbSun", "3", "SCENEOE", "90", "1153", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "VISUALSTYLE", "2", "AcDbVisualStyle", "3", "ObjectDBX Classes", "90", "4095", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "MATERIAL", "2", "AcDbMaterial", "3", "ObjectDBX Classes", "90", "1153", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "SCALE", "2", "AcDbScale", "3", "ObjectDBX Classes", "90", "1153", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "TABLESTYLE", "2", "AcDbTableStyle", "3", "ObjectDBX Classes", "90", "4095", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "MLEADERSTYLE", "2", "AcDbMLeaderStyle", "3", "ACDB_MLEADERSTYLE_CLASS", "90", "4095", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "DICTIONARYVAR", "2", "AcDbDictionaryVar", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "CELLSTYLEMAP", "2", "AcDbCellStyleMap", "3", "ObjectDBX Classes", "90", "1152", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "MENTALRAYRENDERSETTINGS", "2", "AcDbMentalRayRenderSettings", "3", "SCENEOE", "90", "1024", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "ACDBDETAILVIEWSTYLE", "2", "AcDbDetailViewStyle", "3", "ObjectDBX Classes", "90", "1025", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "ACDBSECTIONVIEWSTYLE", "2", "AcDbSectionViewStyle", "3", "ObjectDBX Classes", "90", "1025", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "RASTERVARIABLES", "2", "AcDbRasterVariables", "3", "ISM", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "LAYOUT", "2", "AcDbLayout", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "ACDBPLACEHOLDER", "2", "AcDbPlaceHolder", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "ENDSEC", "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "VPORT", "5", "8", "330", "0", "100", "AcDbSymbolTable", "70", "1", "0", "VPORT", "5", "23", "330", "8", "100", "AcDbSymbolTableRecord", "100", "AcDbViewportTableRecord", "2", "*Active", "70", "0", "10", "0.0", "20", "0.0", "11", "1.0", "21", "1.0", "12", "0.0", "22", "0.0", "13", "0.0", "23", "0.0", "14", "0.5", "24", "0.5", "15", "0.5", "25", "0.5", "16", "0.0", "26", "0.0", "36", "1.0", "17", "0.0", "27", "0.0", "37", "0.0", "40", "1000.0", "41", "1.34", "42", "50.0", "43", "0.0", "44", "0.0", "50", "0.0", "51", "0.0", "71", "0", "72", "1000", "73", "1", "74", "3", "75", "0", "76", "0", "77", "0", "78", "0", "281", "0", "65", "0", "146", "0.0", "0", "ENDTAB", "0", "TABLE", "2", "LTYPE", "5", "2", "330", "0", "100", "AcDbSymbolTable", "70", "3", "0", "LTYPE", "5", "24", "330", "2", "100", "AcDbSymbolTableRecord", "100", "AcDbLinetypeTableRecord", "2", "ByBlock", "70", "0", "3", "", "72", "65", "73", "0", "40", "0.0", "0", "LTYPE", "5", "25", "330", "2", "100", "AcDbSymbolTableRecord", "100", "AcDbLinetypeTableRecord", "2", "ByLayer", "70", "0", "3", "", "72", "65", "73", "0", "40", "0.0", "0", "LTYPE", "5", "26", "330", "2", "100", "AcDbSymbolTableRecord", "100", "AcDbLinetypeTableRecord", "2", "Continuous", "70", "0", "3", "", "72", "65", "73", "0", "40", "0.0", "0", "ENDTAB", "0", "TABLE", "2", "LAYER", "5", "1", "330", "0", "100", "AcDbSymbolTable", "70", "3", "0", "LAYER", "5", "27", "330", "1", "100", "AcDbSymbolTableRecord", "100", "AcDbLayerTableRecord", "2", "0", "70", "0", "62", "7", "6", "Continuous", "370", "-3", "390", "13", "347", "21", "0", "LAYER", "5", "28", "330", "1", "100", "AcDbSymbolTableRecord", "100", "AcDbLayerTableRecord", "2", "Defpoints", "70", "0", "62", "7", "6", "Continuous", "290", "0", "370", "-3", "390", "13", "347", "21"], ["0", "ENDTAB", "0", "TABLE", "2", "STYLE", "5", "5", "330", "0", "100", "AcDbSymbolTable", "70", "1", "0", "STYLE", "5", "29", "330", "5", "100", "AcDbSymbolTableRecord", "100", "AcDbTextStyleTableRecord", "2", "Standard", "70", "0", "40", "0.0", "41", "1.0", "50", "0.0", "71", "0", "42", "2.5", "3", "txt", "4", "", "0", "ENDTAB", "0", "TABLE", "2", "VIEW", "5", "7", "330", "0", "100", "AcDbSymbolTable", "70", "0", "0", "ENDTAB", "0", "TABLE", "2", "UCS", "5", "6", "330", "0", "100", "AcDbSymbolTable", "70", "0", "0", "ENDTAB", "0", "TABLE", "2", "APPID", "5", "3", "330", "0", "100", "AcDbSymbolTable", "70", "3", "0", "APPID", "5", "2A", "330", "3", "100", "AcDbSymbolTableRecord", "100", "AcDbRegAppTableRecord", "2", "ACAD", "70", "0", "0", "APPID", "5", "31", "330", "3", "100", "AcDbSymbolTableRecord", "100", "AcDbRegAppTableRecord", "2", "HATCHBACKGROUNDCOLOR", "70", "0", "0", "APPID", "5", "32", "330", "3", "100", "AcDbSymbolTableRecord", "100", "AcDbRegAppTableRecord", "2", "EZDXF", "70", "0", "0", "ENDTAB", "0", "TABLE", "2", "DIMSTYLE", "5", "4", "330", "0", "100", "AcDbSymbolTable", "70", "1", "100", "AcDbDimStyleTable", "0", "DIMSTYLE", "105", "2B", "330", "4", "100", "AcDbSymbolTableRecord", "100", "AcDbDimStyleTableRecord", "2", "Standard", "70", "0", "40", "1.0", "41", "2.5", "42", "0.625", "43", "3.75", "44", "1.25", "45", "0.0", "46", "0.0", "47", "0.0", "48", "0.0", "49", "2.5", "140", "2.5", "141", "2.5", "142", "0.0", "143", "0.03937007874", "144", "1.0", "145", "0.0", "146", "1.0", "147", "0.625", "148", "0.0", "69", "0", "70", "0", "71", "0", "72", "0", "73", "0", "74", "0", "75", "0", "76", "0", "77", "1", "78", "8", "79", "3", "170", "0", "171", "3", "172", "1", "173", "0", "174", "0", "175", "0", "176", "0", "177", "0", "178", "0", "179", "2", "271", "2", "272", "2", "273", "2", "274", "3", "275", "0", "276", "0", "277", "2", "278", "44", "279", "0", "280", "0", "281", "0", "282", "0", "283", "0", "284", "8", "285", "0", "286", "0", "288", "0", "289", "3", "290", "0", "371", "-2", "372", "-2", "0", "ENDTAB", "0", "TABLE", "2", "BLOCK_RECORD", "5", "9", "330", "0", "100", "AcDbSymbolTable", "70", "2", "0", "BLOCK_RECORD", "5", "17", "330", "9", "100", "AcDbSymbolTableRecord", "100", "AcDbBlockTableRecord", "2", "*Model_Space", "340", "1A", "70", "0", "280", "1", "281", "0", "0", "BLOCK_RECORD", "5", "1B", "330", "9", "100", "AcDbSymbolTableRecord", "100", "AcDbBlockTableRecord", "2", "*Paper_Space", "340", "1E", "70", "0", "280", "1", "281", "0", "0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "BLOCKS", "0", "BLOCK", "5", "18", "330", "17", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockBegin", "2", "*Model_Space", "70", "0", "10", "0.0", "20", "0.0", "30", "0.0", "3", "*Model_Space", "1", "", "0", "ENDBLK", "5", "19", "330", "17", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockEnd", "0", "BLOCK", "5", "1C", "330", "1B", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockBegin", "2", "*Paper_Space", "70", "0", "10", "0.0", "20", "0.0", "30", "0.0", "3", "*Paper_Space", "1", "", "0", "ENDBLK", "5", "1D", "330", "1B", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockEnd", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"], ["0", "ENDSEC", "0", "SECTION", "2", "OBJECTS", "0", "DICTIONARY", "5", "A", "330", "0", "100", "AcDbDictionary", "281", "1", "3", "ACAD_COLOR", "350", "B", "3", "ACAD_GROUP", "350", "C", "3", "ACAD_LAYOUT", "350", "D", "3", "ACAD_MATERIAL", "350", "E", "3", "ACAD_MLEADERSTYLE", "350", "F", "3", "ACAD_MLINESTYLE", "350", "10", "3", "ACAD_PLOTSETTINGS", "350", "11", "3", "ACAD_PLOTSTYLENAME", "350", "12", "3", "ACAD_SCALELIST", "350", "14", "3", "ACAD_TABLESTYLE", "350", "15", "3", "ACAD_VISUALSTYLE", "350", "16", "3", "EZDXF_META", "350", "2D", "0", "DICTIONARY", "5", "B", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "C", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "D", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Model", "350", "1A", "3", "Layout1", "350", "1E", "0", "DICTIONARY", "5", "E", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "ByBlock", "350", "1F", "3", "ByLayer", "350", "20", "3", "Global", "350", "21", "0", "DICTIONARY", "5", "F", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Standard", "350", "2C", "0", "DICTIONARY", "5", "10", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Standard", "350", "22", "0", "DICTIONARY", "5", "11", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "ACDBDICTIONARYWDFLT", "5", "12", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Normal", "350", "13", "100", "AcDbDictionaryWithDefault", "340", "13", "0", "ACDBPLACEHOLDER", "5", "13", "330", "12", "0", "DICTIONARY", "5", "14", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "15", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "16", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "LAYOUT", "5", "1A", "330", "D", "100", "AcDbPlotSettings", "1", "", "4", "A3", "6", "", "40", "7.5", "41", "20.0", "42", "7.5", "43", "20.0", "44", "420.0", "45", "297.0", "46", "0.0", "47", "0.0", "48", "0.0", "49", "0.0", "140", "0.0", "141", "0.0", "142", "1.0", "143", "1.0", "70", "1024", "72", "1", "73", "0", "74", "5", "7", "", "75", "16", "76", "0", "77", "2", "78", "300", "147", "1.0", "148", "0.0", "149", "0.0", "100", "AcDbLayout", "1", "Model", "70", "1", "71", "0", "10", "0.0", "20", "0.0", "11", "420.0", "21", "297.0", "12", "0.0", "22", "0.0", "32", "0.0", "14", "1e+20", "24", "1e+20", "34", "1e+20", "15", "-1e+20", "25", "-1e+20", "35", "-1e+20", "146", "0.0", "13", "0.0", "23", "0.0", "33", "0.0", "16", "1.0", "26", "0.0", "36", "0.0", "17", "0.0", "27", "1.0", "37", "0.0", "76", "1", "330", "17", "0", "LAYOUT", "5", "1E", "330", "D", "100", "AcDbPlotSettings", "1", "", "4", "A3", "6", "", "40", "7.5", "41", "20.0", "42", "7.5", "43", "20.0", "44", "420.0", "45", "297.0", "46", "0.0", "47", "0.0", "48", "0.0", "49", "0.0", "140", "0.0", "141", "0.0", "142", "1.0", "143", "1.0", "70", "0", "72", "1", "73", "0", "74", "5", "7", "", "75", "16", "76", "0", "77", "2", "78", "300", "147", "1.0", "148", "0.0", "149", "0.0", "100", "AcDbLayout", "1", "Layout1", "70", "1", "71", "1", "10", "0.0", "20", "0.0", "11", "420.0", "21", "297.0", "12", "0.0", "22", "0.0", "32", "0.0", "14", "1e+20", "24", "1e+20", "34", "1e+20", "15", "-1e+20", "25", "-1e+20", "35", "-1e+20", "146", "0.0", "13", "0.0", "23", "0.0", "33", "0.0", "16", "1.0", "26", "0.0", "36", "0.0", "17", "0.0", "27", "1.0", "37", "0.0", "76", "1", "330", "1B", "0", "MATERIAL", "5", "1F", "102", "{ACAD_REACTORS", "330", "E", "102", "}", "330", "E", "100", "AcDbMaterial", "1", "ByBlock", "2", "", "70", "0", "40", "1.0", "71", "1", "41", "1.0", "91", "-1023410177", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "44", "0.5", "73", "0", "45", "1.0", "46", "1.0", "77", "1", "4", "", "78", "1", "79", "1", "170", "1", "48", "1.0", "171", "1", "6", "", "172", "1", "173", "1", "174", "1", "140", "1.0", "141", "1.0", "175", "1", "7", "", "176", "1", "177", "1", "178", "1", "143", "1.0", "179", "1", "8", "", "270", "1", "271", "1", "272", "1", "145", "1.0", "146", "1.0", "273", "1", "9", "", "274", "1", "275", "1", "276", "1", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "94", "63", "0", "MATERIAL", "5", "20", "102", "{ACAD_REACTORS", "330", "E", "102", "}", "330", "E", "100", "AcDbMaterial", "1", "ByLayer", "2", "", "70", "0", "40", "1.0", "71", "1", "41", "1.0", "91", "-1023410177", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "44", "0.5", "73", "0", "45", "1.0", "46", "1.0", "77", "1", "4", "", "78", "1", "79", "1", "170", "1", "48", "1.0", "171", "1", "6", "", "172", "1", "173", "1", "174", "1", "140", "1.0", "141", "1.0", "175", "1", "7", "", "176", "1", "177", "1", "178", "1", "143", "1.0", "179", "1", "8", "", "270", "1", "271", "1", "272", "1", "145", "1.0", "146", "1.0", "273", "1", "9", "", "274", "1", "275", "1", "276", "1", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "94", "63", "0", "MATERIAL", "5", "21", "102", "{ACAD_REACTORS", "330", "E", "102", "}", "330", "E", "100", "AcDbMaterial", "1", "Global", "2", "", "70", "0", "40", "1.0", "71", "1", "41", "1.0", "91", "-1023410177", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "44", "0.5", "73", "0", "45", "1.0", "46", "1.0", "77", "1", "4", "", "78", "1", "79", "1", "170", "1", "48", "1.0", "171", "1", "6", "", "172", "1", "173", "1", "174", "1", "140", "1.0", "141", "1.0", "175", "1", "7", "", "176", "1", "177", "1", "178", "1", "143", "1.0", "179", "1", "8", "", "270", "1", "271", "1", "272", "1", "145", "1.0", "146", "1.0", "273", "1", "9", "", "274", "1", "275", "1", "276", "1", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "94", "63", "0", "MLINESTYLE", "5", "22", "102", "{ACAD_REACTORS", "330", "10", "102", "}", "330", "10", "100", "AcDbMlineStyle", "2", "Standard", "70", "0", "3", "", "62", "256", "51", "90.0", "52", "90.0", "71", "2", "49", "0.5", "62", "256", "6", "BYLAYER", "49", "-0.5", "62", "256", "6", "BYLAYER", "0", "MLEADERSTYLE", "5", "2C", "102", "{ACAD_REACTORS", "330", "F", "102", "}", "330", "F", "100", "AcDbMLeaderStyle", "179", "2", "170", "2", "171", "1", "172", "0", "90", "2", "40", "0.0", "41", "0.0", "173", "1", "91", "-1056964608", "92", "-2", "290", "1", "42", "2.0", "291", "1", "43", "8.0", "3", "Standard", "44", "4.0", "300", "", "342", "29", "174", "1", "175", "1", "176", "0", "178", "1", "93", "-1056964608", "45", "4.0", "292", "0", "297", "0", "46", "4.0", "94", "-1056964608", "47", "1.0", "49", "1.0", "140", "1.0", "294", "1", "141", "0.0", "177", "0", "142", "1.0", "295", "0", "296", "0", "143", "3.75", "271", "0", "272", "9", "273", "9", "0", "DICTIONARY", "5", "2D", "330", "A", "100", "AcDbDictionary", "280", "1", "281", "1", "3", "CREATED_BY_EZDXF", "350", "2E", "3", "WRITTEN_BY_EZDXF", "350", "33", "0", "DICTIONARYVAR", "5", "2E", "330", "2D", "100", "DictionaryVariables", "280", "0", "1", "1.4.4 @ 2026-12-02T07:40:33.535276+00:00", "0", "DICTIONARYVAR", "5", "33", "330", "2D", "100", "DictionaryVariables", "280", "0", "1", "1.4.4 @ 2026-12-02T07:40:33.535848+00:00", "0", "ENDSEC", "0", "EOF"]], layerTemplate=["0", "LAYER", "5", "2F", "330", "1", "100", "AcDbSymbolTableRecord", "100", "AcDbLayerTableRecord", "2", "EXPORT_LAYER_PLACEHOLDER", "70", "0", "62", "7", "6", "Continuous", "370", "-3", "390", "13", "347", "21"], owner="17";
+let records=[], current=null, names=new Set(), handle=0x1000;
+for(let i=0;i<lines.length;i+=2){let c=lines[i],v=lines[i+1];if(c==='0'){current=['LWPOLYLINE','LINE','TEXT'].includes(v)?[c,v]:null;if(current)records.push(current);}else if(current){current.push(c,v);if(c==='8')names.add(v);}}
+let layers=[];for(const name of names){if(name==='0'||name==='Defpoints')continue;let r=layerTemplate.slice();for(let i=0;i<r.length;i+=2){if(r[i]==='5')r[i+1]=(handle++).toString(16).toUpperCase();if(r[i]==='2')r[i+1]=name;}layers.push(...r);}
+for(let i=0;i<parts[0].length-5;i+=2){if(parts[0][i]==='0'&&parts[0][i+1]==='TABLE'&&parts[0][i+3]==='LAYER'){for(let j=i+4;j<parts[0].length;j+=2){if(parts[0][j]==='70'){parts[0][j+1]=String(2+layers.length/layerTemplate.length);break;}if(parts[0][j]==='0')break;}}}let entities=[];for(let r of records){r.splice(2,0,'5',(handle++).toString(16).toUpperCase(),'330',owner);if(r[1]==='TEXT')r.push('100','AcDbText');entities.push(...r);}
+return [...parts[0],...layers,...parts[1],...entities,...parts[2]].join('\r\n')+'\r\n';}
+$('export').onclick=()=>{if(!site||!limit){$('runStatus').textContent=siteError;return}let lines=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function add(p,l,closed=true){lines.push('0','LWPOLYLINE','100','AcDbEntity','8',l,'100','AcDbPolyline','90',String(p.length),'70',closed?'1':'0');for(let [x,y] of p)lines.push('10',String(x),'20',String(y))}if(dxfBoundaries){
   for(const {vertices,layer,elevation} of dxfBoundaries){
     lines.push('0','LWPOLYLINE','100','AcDbEntity','8',layer,'100','AcDbPolyline','90',String(vertices.length),'70','1');
     if(elevation) lines.push('38',String(elevation));
@@ -1889,7 +1908,7 @@ if($('showSpacing').checked){
       '10',String((x+u)/2),'20',String((y+v)/2),'30','0','40','420','1',label);
   }
 }
-lines.push('0','ENDSEC','0','EOF');let url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='layout.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+lines.push('0','ENDSEC','0','EOF');let url=URL.createObjectURL(new Blob([completeExportDxf(lines)],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='layout.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 let editContext=null;
 
 function replacementForUnit(old,template,unit) {
