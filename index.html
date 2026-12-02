@@ -3,12 +3,12 @@
 
 
 main{grid-template-columns:300px minmax(0,1fr)}
-aside{padding:16px;background:#242829;border-right-color:#454a4c;color:#f2f4f5;color-scheme:dark}
-.settings-group{padding:14px;margin:0 0 12px;background:#303536;border:1px solid #4a5052;border-radius:8px}
-.settings-group h2{font-size:15px;font-weight:750;margin:0 0 8px;color:#f5f7f7}
+aside{padding:16px;background:#f5f7f9}
+.settings-group{padding:14px;margin:0 0 12px;background:#fff;border:1px solid #dbe2e8;border-radius:8px}
+.settings-group h2{font-size:15px;font-weight:750;margin:0 0 8px;color:#182735}
 .settings-group input[type=file]{min-width:0}
 .settings-group p:empty{display:none}
-.settings-group summary{margin-top:10px;cursor:pointer;color:#c1e8ec}
+.settings-group summary{margin-top:10px;cursor:pointer;color:#205b73}
 .plan-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(195px,235px);align-items:end;gap:12px;padding:12px;margin-top:14px;border:1px solid #d4dce3;background:#fff;border-radius:8px}
 .plan-panel canvas{display:block;min-width:0;margin:0;border:0}
 #runStatus,#boundaryStatus,#regulationStatus,#unitStatus{overflow-wrap:anywhere}
@@ -52,16 +52,7 @@ button:disabled{cursor:default;opacity:.55}
 #modelViewport{height:clamp(360px,62vh,650px);overflow:hidden;border:1px solid #dbe2e8;border-radius:6px;touch-action:none}
 #modelViewport canvas{display:block;width:100%;height:100%;margin:0;border:0;cursor:grab}
 #modelViewport canvas:active{cursor:grabbing}
-
-.settings-group label{color:#d2d8d9}
-.settings-group input,.settings-group select,.settings-group button{background:#222728;border-color:#626b6d;color:#f2f4f5}
-.settings-group input::placeholder{color:#b8c0c2}
-.settings-group input::file-selector-button{margin-right:7px;padding:4px 7px;border:0;border-radius:4px;background:#475052;color:#fff;cursor:pointer}
-.settings-group button.primary{background:#9cd4d7;color:#152627;border-color:transparent}
-.settings-group :is(input,select,button,summary):focus-visible{outline:2px solid #9cd4d7;outline-offset:2px}
-.settings-group p[role=status],#zoneSummary{font-size:12px;color:#d2d8d9;margin:9px 0}
-#regulationRules small{color:#c1ccce}
-</style><header>공동주택 규모검토 LAB <small>v0.3.18 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.19 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
