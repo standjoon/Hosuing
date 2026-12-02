@@ -72,7 +72,7 @@ button:disabled{cursor:default;opacity:.55}
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
 
-<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label for="siteLayer">대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label for="limitLayer">건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
+<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 DXF (mm, 열린/폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label for="siteLayer">대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label for="limitLayer">건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><div id="regionChoice" hidden><p>건축한계선이 열린 선입니다. 건축 가능한 영역을 직접 선택하세요.</p><svg id="regionPreview" viewBox="0 0 320 260" style="width:100%;background:#f4f6f8"></svg><select id="regionSelect"></select><button id="regionApply" type="button">선택 영역 확정</button></div><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
 <label for="allowedTypes">사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A">
 <label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="spacingMode">자동 배치 이격 기준</label><select id="spacingMode">
 <option value="envelope">전방향 외곽 이격</option><option value="window">채광창 방향 이격 (실험)</option></select>
@@ -161,7 +161,7 @@ function zoneHatchBoundary(entity) {
 
 }
 
-function parseDXF(text, includeBlockBoundaries = false) {
+function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   let section = '', entity = null, block = null, units;
   const blocks = new Map(), inserts = [], layerStyles=new Map();
@@ -174,12 +174,12 @@ function parseDXF(text, includeBlockBoundaries = false) {
       block = entity;
       if (block.name) blocks.set(block.name.toUpperCase(),block);
     } else if (entity && !entity.paper && section === 'BLOCKS' && block) {
-      if (entity.insert || entity.closed) block.items.push(entity);
+      if (entity.insert || entity.closed || (openSitePaths && entity.vertices)) block.items.push(entity);
     } else if (entity?.insert && !entity.paper) {
       inserts.push(entity);
     } else if (entity && !entity.paper) {
       const layer = entity.layer.toUpperCase();
-      if (entity.closed) boundaries.push(entity);
+      if (entity.closed || (openSitePaths && entity.vertices)) boundaries.push(entity);
       if (entity.line && layer === 'UNIT_JOIN') joins.push(entity.line);
       if (detailLayers.has(layer)) details.push({...entity, layer});
     }
@@ -363,6 +363,72 @@ function boundaryPolygon(boundary) {
   return polygon;
 }
 
+
+// Site-only topology reconstruction. Never bridge a missing limit segment.
+const SITE_JOIN_MM=0.01;
+let pendingRegion=null;
+const siteNear=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=SITE_JOIN_MM;
+function mergeSitePaths(items,layer){
+  if(!items.length)throw Error(layer+' 레이어에 경계 객체가 없습니다.');
+  const paths=items.map(item=>{
+    let points=boundaryPolygon(item).filter((p,i,a)=>!i||!siteNear(p,a[i-1]));
+    let closed=item.closed||siteNear(points[0],points.at(-1));
+    if(closed&&siteNear(points[0],points.at(-1)))points.pop();
+    return {points,closed};
+  });
+  const done=paths.filter(p=>p.closed), open=paths.filter(p=>!p.closed).map(p=>p.points);
+  while(open.length){
+    let p=open.shift();
+    while(!siteNear(p[0],p.at(-1))){
+      const hits=[];
+      open.forEach((q,i)=>{if(siteNear(p.at(-1),q[0]))hits.push([i,false,false]);if(siteNear(p.at(-1),q.at(-1)))hits.push([i,true,false]);if(siteNear(p[0],q.at(-1)))hits.push([i,false,true]);if(siteNear(p[0],q[0]))hits.push([i,true,true]);});
+      if(!hits.length)break;
+      if(hits.length>1)throw Error(layer+' 경계 연결이 중복되거나 분기됩니다.');
+      const [i,rev,prepend]=hits[0];let q=open.splice(i,1)[0];if(rev)q=q.slice().reverse();
+      p=prepend?q.slice(0,-1).concat(p):p.concat(q.slice(1));
+    }
+    const closed=siteNear(p[0],p.at(-1));if(closed)p.pop();done.push({points:p,closed});
+  }
+  for(const p of done)if(p.closed&&(!simpleOutline(p.points)||area(p.points)<=0))throw Error(layer+' 경계가 자기교차하거나 유효하지 않습니다.');
+  return done;
+}
+function splitSiteRegion(poly,path){
+  function locate(p){
+    for(let i=0;i<poly.length;i++)if(siteNear(p,poly[i]))return {i,t:0,p:poly[i]};
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],dx=b[0]-a[0],dy=b[1]-a[1];
+      const t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy);
+      const q=[a[0]+t*dx,a[1]+t*dy];if(t>0&&t<1&&siteNear(p,q))return {i,t,p:q};
+    }return null;
+  }
+  const a=locate(path[0]),b=locate(path.at(-1));if(!a||!b||siteNear(a.p,b.p))return null;
+  const cut=[a.p,...path.slice(1,-1),b.p];
+  for(let i=0;i<cut.length-1;i++){
+    const u=cut[i],v=cut[i+1];if(!inside(u,poly)||!inside(v,poly)||!inside([(u[0]+v[0])/2,(u[1]+v[1])/2],poly)||edges(poly).some(([c,d])=>proper(u,v,c,d)&&!siteNear(u,a.p)&&!siteNear(v,b.p)))return null;
+  }
+  const ring=[];let ai,bi;
+  for(let i=0;i<poly.length;i++){
+    const entries=[{i,t:0,p:poly[i]},...(a.i===i?[{...a,tag:'a'}]:[]),...(b.i===i?[{...b,tag:'b'}]:[])].sort((x,y)=>x.t-y.t);
+    for(const e of entries){if(!ring.length||!siteNear(ring.at(-1),e.p))ring.push(e.p);if(e.tag==='a')ai=ring.length-1;if(e.tag==='b')bi=ring.length-1;}
+  }
+  const walk=(i,j)=>{const out=[];while(i!==j){out.push(ring[i]);i=(i+1)%ring.length;}out.push(ring[j]);return out;};
+  const parts=[walk(ai,bi).concat(cut.slice(1,-1).reverse()),walk(bi,ai).concat(cut.slice(1,-1))];
+  if(parts.some(p=>p.length<3||!simpleOutline(p)||area(p)<=0)||Math.abs(parts.reduce((n,p)=>n+area(p),0)-area(poly))>Math.max(1,area(poly)*1e-8))return null;
+  return {original:poly,parts};
+}
+function showRegionChoice(parcel,candidates,apply){
+  const panel=$('regionChoice'),sel=$('regionSelect'),svg=$('regionPreview');panel.hidden=false;
+  sel.replaceChildren(new Option('영역을 선택하세요',''),...candidates.map((p,i)=>new Option('영역 '+(i+1)+' · '+(area(p)/1e6).toFixed(2)+' ㎡',String(i))));
+  const [x0,y0,x1,y1]=bounds(parcel),k=Math.min(290/(x1-x0),230/(y1-y0));
+  const pts=p=>p.map(([x,y])=>`${15+(x-x0)*k},${245-(y-y0)*k}`).join(' ');
+  const ns='http://www.w3.org/2000/svg';svg.replaceChildren();
+  candidates.forEach((p,i)=>{const el=document.createElementNS(ns,'polygon');el.setAttribute('points',pts(p));el.setAttribute('fill',['#8bc6a5','#e9b477','#9eb8e1','#c5a9d9'][i%4]);el.setAttribute('stroke','#334155');el.style.cursor='pointer';el.onclick=()=>{sel.value=String(i);sel.onchange();};svg.append(el);});
+  sel.onchange=()=>{[...svg.children].forEach((el,i)=>el.setAttribute('opacity',sel.value===''||Number(sel.value)===i?'1':'.25'));$('regionApply').disabled=sel.value==='';};
+  sel.onchange();pendingRegion=apply;
+  $('regionApply').onclick=()=>{if(sel.value===''||!pendingRegion)return;const fn=pendingRegion;pendingRegion=null;panel.hidden=true;try{fn(candidates[Number(sel.value)]);}catch(e){invalidateSite(e.message);}};
+  $('boundaryStatus').textContent='대지 인식 완료 · 건축 가능 영역 선택 대기';$('runStatus').textContent='건축 가능 영역을 선택하고 확정하세요.';
+}
+
 function invalidateSite(message) {
   siteError = message;
   $('runStatus').textContent = message;
@@ -377,6 +443,7 @@ function invalidateSite(message) {
 }
 
 $('file').onchange = () => {
+  $('regionChoice').hidden=true; pendingRegion=null;
   siteLoad++;
   $('boundaryLayers').replaceChildren();
   $('boundaryStatus').textContent = '';
@@ -385,6 +452,7 @@ $('file').onchange = () => {
 
 $('load').onclick = async () => {
   const request = ++siteLoad;
+  $('regionChoice').hidden=true; pendingRegion=null;
   try {
     const file = $('file').files[0];
     if (!file) throw Error('DXF 파일을 선택하세요.');
@@ -396,7 +464,7 @@ $('load').onclick = async () => {
       catch { text = new TextDecoder('euc-kr').decode(data); }
     } else text = await file.text();
     if (request !== siteLoad) return;
-    const {boundaries, assumedMillimeters} = parseDXF(text,true);
+    const {boundaries, assumedMillimeters} = parseDXF(text,true,true);
     const counts = new Map();
     for (const {layer} of boundaries) counts.set(layer,(counts.get(layer)||0)+1);
     $('boundaryLayers').replaceChildren(...[...counts].map(([layer,count])=>{
@@ -410,26 +478,37 @@ $('load').onclick = async () => {
       (counts.size>12?' 외 '+(counts.size-12)+'개':'') :
       '닫힌 대지 경계를 찾지 못했습니다.';
 
-    const selectBoundary = (input, label) => {
-      const layer = $(input).value.trim();
-      const matches = boundaries.filter(item => item.layer.toUpperCase() === layer.toUpperCase());
-      if (matches.length !== 1) {
-        throw Error(label + ' ' + layer + ' 레이어에 폐합 LWPOLYLINE 하나가 필요합니다. 발견: ' + matches.length + '개');
+    const siteLayer=$('siteLayer').value.trim(), limitLayer=$('limitLayer').value.trim();
+    if(siteLayer.toUpperCase()===limitLayer.toUpperCase()) throw Error('대지 경계와 건축한계선 레이어를 각각 지정하세요.');
+    const getPaths=layer=>boundaries.filter(item=>item.layer.toUpperCase()===layer.toUpperCase());
+    const sitePaths=mergeSitePaths(getPaths(siteLayer),siteLayer);
+    if(sitePaths.length!==1 || !sitePaths[0].closed) throw Error('대지경계는 하나의 폐합 영역이어야 합니다.');
+    const nextSite=sitePaths[0].points;
+    const limitPaths=mergeSitePaths(getPaths(limitLayer),limitLayer);
+    let candidates=[nextSite];
+    if(limitPaths.length===1 && limitPaths[0].closed){
+      const p=limitPaths[0].points;
+      if(!covers(nextSite,p)) throw Error('건축한계선이 대지 밖에 있습니다.');
+      candidates=[p];
+    }else{
+      if(limitPaths.some(p=>p.closed)) throw Error('열린 선과 폐합 한계선이 혼재합니다. 별도 검토가 필요합니다.');
+      for(const path of limitPaths){
+        const splits=candidates.map(p=>splitSiteRegion(p,path.points)).filter(Boolean);
+        if(splits.length!==1) throw Error('건축한계선이 대지경계에 정확히 연결되지 않거나 교차 구조가 복잡합니다. 원본을 확인하세요.');
+        const split=splits[0]; candidates=candidates.flatMap(p=>p===split.original?split.parts:[p]);
       }
-      return matches[0];
-    };
-    const siteBoundary = selectBoundary('siteLayer', '대지 경계');
-    const limitBoundary = selectBoundary('limitLayer', '건축한계선');
-    if (siteBoundary === limitBoundary) throw Error('대지 경계와 건축한계선 레이어를 각각 지정하세요.');
-    const nextSite = boundaryPolygon(siteBoundary);
-    const nextLimit = boundaryPolygon(limitBoundary);
-    site = nextSite;
-    limit = nextLimit;
-    dxfBoundaries = [siteBoundary, limitBoundary];
+    }
+    const applyRegion=(nextLimit)=>{
+    if(request!==siteLoad)return;
+    site=nextSite; limit=nextLimit;
+    const asBoundary=(p,layer)=>({layer,closed:true,normal:[0,0,1],vertices:p.map(([x,y])=>({x,y,bulge:0}))});
+    const originalSite=getPaths(siteLayer),originalLimit=getPaths(limitLayer);
+    const preserve=(items,p,layer)=>items.length===1&&items[0].closed?items[0]:asBoundary(p,layer);
+    dxfBoundaries=[preserve(originalSite,site,siteLayer),preserve(originalLimit,limit,limitLayer+'_BUILDABLE')];
     const seen=new Set();
     const zoneColors=['#dfc472','#9dbba0','#bda0cc','#90b6cf'];
     const layerColors=new Map();
-    siteZones=boundaries.filter(item=>specialZoneLayer(item.layer)).flatMap(item=>{
+    siteZones=boundaries.filter(item=>item.closed&&specialZoneLayer(item.layer)).flatMap(item=>{
       let polygon;
       try{polygon=boundaryPolygon(item)}catch{return []}
       const key=item.layer+':'+polygon.map(([x,y])=>Math.round(x/10)+','+Math.round(y/10)).sort().join('|');
@@ -445,6 +524,9 @@ $('load').onclick = async () => {
     $('boundaryStatus').textContent = '대지 적용 완료'+(assumedMillimeters ? ' · mm 가정' : '');
     draw();
     report();
+    };
+    if(candidates.length===1) applyRegion(candidates[0]);
+    else showRegionChoice(nextSite,candidates,applyRegion);
   } catch (error) {
     if (request === siteLoad) invalidateSite(error.message);
   }
