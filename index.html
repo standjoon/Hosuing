@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공동주택 규모검토 LAB</title><style>
-*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px;font-weight:700}header small{font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0;font-weight:700}section{padding:20px;min-width:0}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#regulationStatus{white-space:pre-wrap}#regulationRules{max-height:22rem;overflow:auto;padding-left:22px}#regulationRules li{margin-bottom:14px}#regulationRules li p{margin:4px 0;overflow-wrap:anywhere}#regulationRules input{width:auto;margin-right:5px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap}#status{white-space:pre-wrap;color:#805a20} @media(max-width:760px){main{display:block}canvas{height:400px}}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px;font-weight:700}header small{font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0;font-weight:700}section{padding:20px;min-width:0}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#regulationStatus{white-space:pre-wrap}#regulationRules{max-height:22rem;overflow:auto;padding-left:22px}#regulationRules li{margin-bottom:14px}#regulationRules li p{margin:4px 0;overflow-wrap:anywhere}#regulationRules input{width:auto;margin-right:5px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap} @media(max-width:760px){main{display:block}canvas{height:400px}}
 
 
 main{grid-template-columns:300px minmax(0,1fr)}
@@ -11,8 +11,7 @@ aside{padding:16px;background:#f5f7f9}
 .settings-group summary{margin-top:10px;cursor:pointer;color:#205b73}
 .plan-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(195px,235px);align-items:end;gap:12px;padding:12px;margin-top:14px;border:1px solid #d4dce3;background:#fff;border-radius:8px}
 .plan-panel canvas{display:block;min-width:0;margin:0;border:0}
-.building-table{overflow:auto}
-#status,#runStatus,#boundaryStatus,#regulationStatus,#unitStatus{overflow-wrap:anywhere}
+#runStatus,#boundaryStatus,#regulationStatus,#unitStatus{overflow-wrap:anywhere}
 .summary-panel{min-width:0;border:1px solid #dbe2e8;border-radius:7px;overflow:hidden;background:#fff}
 .summary-table caption{text-align:left;font-weight:750;background:#f1f5f8;padding:10px 12px;border-bottom:1px solid #dbe2e8}
 .summary-table th,.summary-table td{padding:9px 12px}
@@ -44,7 +43,16 @@ button:disabled{cursor:default;opacity:.55}
   main{min-height:0;grid-template-rows:minmax(0,1fr)}
   main>aside,main>.results-pane{min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.16 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+
+.model-panel{margin-top:14px;border:1px solid #d4dce3;border-radius:8px;background:#fff;padding:12px}
+.model-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.model-heading h2{font-size:16px;margin:0}
+.model-heading button{width:auto;margin:0}
+.model-hint,#modelMessage{font-size:12px;color:#526372;margin:6px 0}
+#modelViewport{height:clamp(360px,62vh,650px);overflow:hidden;border:1px solid #dbe2e8;border-radius:6px;touch-action:none}
+#modelViewport canvas{display:block;width:100%;height:100%;margin:0;border:0;cursor:grab}
+#modelViewport canvas:active{cursor:grabbing}
+</style><header>공동주택 규모검토 LAB <small>v0.3.17 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -76,8 +84,14 @@ button:disabled{cursor:default;opacity:.55}
     <span class="spacing-off" aria-hidden="true">끄기</span>
   </label>
 </div>
-</div></div><p id="status"></p><div class="building-table"><table><thead><tr><th>동</th><th>유형</th><th>동 층수 범위</th><th>세대수</th><th>기준 검토 길이(mm)</th></tr></thead><tbody id="rows"></tbody></table></div></section></main><script>
-'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,source='가상 예제',fileText='',scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$('boundaryLayers').replaceChildren();$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];source='가상 예제 — 실제 84형 아님';placed=[];layoutPlaza=null;draw();report()}
+</div></div><section class="model-panel" aria-labelledby="modelTitle">
+<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><button id="resetModel" type="button" disabled>시점 초기화</button></div>
+<p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
+<p id="modelMessage" role="status"></p>
+<div id="modelViewport" hidden></div>
+</section></section></main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script><script>
+'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$('boundaryLayers').replaceChildren();$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];placed=[];layoutPlaza=null;draw();report()}
 
 const ARC_TOLERANCE_MM = 1;
 
@@ -332,11 +346,10 @@ function invalidateSite(message) {
   siteZones=[];
   renderZoneRules();
   renderRegulationCandidates();
-  source = '대지 DXF 미적용';
   placed = [];
   layoutPlaza = null;
   draw();
-  report(message);
+  report();
 }
 
 $('file').onchange = () => {
@@ -406,8 +419,7 @@ $('load').onclick = async () => {
     siteError = '';
     $('runStatus').textContent = '';
     $('boundaryStatus').textContent = '대지 적용 완료 · '+siteBoundary.layer+' / '+limitBoundary.layer+
-      (siteBoundary.fromBlock || limitBoundary.fromBlock ? ' · 블록 내부 경계 변환 완료' : '');
-    source = file.name + ' · 원본 대지 경계 적용' +
+      (siteBoundary.fromBlock || limitBoundary.fromBlock ? ' · 블록 내부 경계 변환 완료' : '')+
       (assumedMillimeters ? ' · 단위 미지정(mm 가정)' : '');
     draw();
     report();
@@ -1090,7 +1102,6 @@ function candidateGroup(a,offset=0){
 }
 const groups=angles.map(a=>candidateGroup(a));
 const shifted=angles.map(a=>candidateGroup(a,step/2));
-const candidateCount=[...groups,...shifted].reduce((sum,group)=>sum+group.length,0);
 groups.push([...groups[0],...groups[1]],[...groups[2],...groups[3]]);
 const perFloor=h*r;
 const minimumFloors=[f,Math.max(1,Math.round(f*.83)),Math.max(1,Math.round(f*.67)),Math.max(1,Math.round(f*.50))];
@@ -1239,10 +1250,8 @@ if(maxStep)feedback.textContent+=' · 동 내부 단차 적용 '+steppedCount+'�
 if(maxStep&&!steppedCount&&steppedBest)feedback.textContent+=' · 별도 단차안 '+steppedBest.count+'세대';
 if(maxFound>score)feedback.textContent+=' · 단차 미적용 포함 탐색 최고 '+maxFound+'세대';
 feedback.textContent+=(directional?' · 채광창 방향 실험':' · 전방향 외곽 이격')+diagnosis;
-const citation=confirmed.applied.map(rule=>regulationKinds[rule.kind]+' '+rule.value+
-  (rule.layer?' ('+rule.layer+')':'')+' · '+regulationSource(rule)).join('\n');
-report(feedback.textContent+(citation?'\n'+citation:'')+'\n탐색 후보 '+candidateCount+'개 · 공통 배치축·층수 '+attempts+'회 탐색.');
-}catch(error){feedback.textContent=error.message;$('status').textContent=error.message}
+report();
+}catch(error){feedback.textContent=error.message;}
 finally{button.disabled=false;retryButton.disabled=!placed.length}
 }
 function validateDaylightMarkers(items,footprint) {
@@ -1685,7 +1694,7 @@ function parcelArea() {
   return Math.abs(signed);
 }
 
-function report(msg=''){
+function report(){
   $('retryLayout').disabled=!placed.length||$('run').disabled;
   if(!placed.length){exploredLayouts.clear();altNumber=0;}
   const households=placed.reduce((sum,v)=>sum+(v.households??v.fl*v.m.units),0);
@@ -1703,8 +1712,9 @@ function report(msg=''){
       '추정값 · 대지면적에서 실험용 주동 외곽 면적을 뺐습니다.':
       '검토값 · 대지면적에서 배치 주동 외곽 면적을 뺐습니다.';
   }
-$('rows').replaceChildren(...placed.map((v,i)=>{let tr=document.createElement('tr');for(let s of [i+1,v.m.name,floorRange(v),(v.households??v.fl*v.m.units),Math.round(v.fl*(layoutSpacing??Number($('height').value)*Number($('ratio').value)))]){let td=document.createElement('td');td.textContent=s;tr.append(td)}return tr}));$('status').textContent=source+'\n'+(siteError||msg)+(dxfBoundaries?.some(b=>b.vertices.some(v=>v.bulge))?'\n화면과 배치 계산은 곡선을 최대 1 mm 오차의 직선으로 근사합니다. DXF에는 원호를 보존합니다.':'')+'\n외곽은 검토용 형상이며 법적 건축면적/용적률이 아닙니다. 확인한 수치 규칙을 적용합니다. 법정 면적·구간별 형태·일조·피난은 미검토입니다.'}
-for(let id of ['height','ratio','floors','floorStep','preferStep','target'])$(id).oninput=()=>{placed=[];layoutPlaza=null;draw();report('조건 변경: 다시 실행하세요.')};$('demo').onclick=demo;window.onresize=draw;$('export').onclick=()=>{if(!site||!limit){$('status').textContent=siteError;return}let lines=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function add(p,l,closed=true){lines.push('0','LWPOLYLINE','100','AcDbEntity','8',l,'100','AcDbPolyline','90',String(p.length),'70',closed?'1':'0');for(let [x,y] of p)lines.push('10',String(x),'20',String(y))}if(dxfBoundaries){
+refreshModel();
+}
+for(let id of ['height','ratio','floors','floorStep','preferStep','target'])$(id).oninput=()=>{placed=[];layoutPlaza=null;draw();report();$('runStatus').textContent='조건이 바뀌었습니다. 자동 배치를 다시 실행하세요.'};$('demo').onclick=demo;window.onresize=draw;$('export').onclick=()=>{if(!site||!limit){$('runStatus').textContent=siteError;return}let lines=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function add(p,l,closed=true){lines.push('0','LWPOLYLINE','100','AcDbEntity','8',l,'100','AcDbPolyline','90',String(p.length),'70',closed?'1':'0');for(let [x,y] of p)lines.push('10',String(x),'20',String(y))}if(dxfBoundaries){
   for(const {vertices,layer,elevation} of dxfBoundaries){
     lines.push('0','LWPOLYLINE','100','AcDbEntity','8',layer,'100','AcDbPolyline','90',String(vertices.length),'70','1');
     if(elevation) lines.push('38',String(elevation));
@@ -1740,5 +1750,183 @@ if($('showSpacing').checked){
       '10',String((x+u)/2),'20',String((y+v)/2),'30','0','40','420','1',label);
   }
 }
-lines.push('0','ENDSEC','0','EOF');let url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='layout.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};demo();
+lines.push('0','ENDSEC','0','EOF');let url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='layout.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+let modelViewer=null,modelViewerLoad=null;
+let modelUpdate=0;
+
+async function refreshModel() {
+  const update=++modelUpdate;
+  const host=$('modelViewport'),message=$('modelMessage'),reset=$('resetModel');
+  reset.disabled=true;
+  if(!site||!placed.length){
+    host.hidden=true;
+    message.hidden=false;
+    message.textContent='자동 배치를 실행하면 여기에 3D 모델이 표시됩니다.';
+    modelViewer?.clear();
+    return;
+  }
+  if(typeof ResizeObserver==='undefined')return;
+  message.hidden=false;
+  message.textContent='3D 모델을 만드는 중입니다.';
+  try{
+    if(!modelViewerLoad)modelViewerLoad=createModelViewer(host).catch(error=>{
+      modelViewerLoad=null;
+      throw error;
+    });
+    modelViewer=await modelViewerLoad;
+    if(update!==modelUpdate)return;
+    host.hidden=false;
+    modelViewer.show({parcel:site,buildable:limit,zones:siteZones,plaza:layoutPlaza,buildings:placed,
+      storyHeight:Number($('height').value)});
+    message.textContent=placed.some(building=>building.m.referenceOnly)?
+      '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
+    reset.disabled=false;
+  }catch{
+    if(update!==modelUpdate)return;
+    host.hidden=true;
+    message.hidden=false;
+    message.textContent='3D를 열 수 없습니다. 브라우저의 WebGL 지원과 인터넷 연결을 확인하세요.';
+  }
+}
+
+async function createModelViewer(host) {
+  const THREE=await import('three');
+  const {OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js');
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.domElement.setAttribute('aria-label','마우스로 회전 가능한 주동 3D 모델');
+  host.append(renderer.domElement);
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color('#eaf0f5');
+  const camera=new THREE.PerspectiveCamera(39,1,.1,5000);
+  const controls=new OrbitControls(camera,renderer.domElement);
+  controls.maxPolarAngle=Math.PI*.495;
+  controls.minPolarAngle=.12;
+  controls.enableDamping=false;
+  scene.add(new THREE.HemisphereLight('#ffffff','#9baea5',2.25));
+  const light=new THREE.DirectionalLight('#fff5dc',2.2);
+  light.position.set(-100,160,80);
+  scene.add(light);
+  const group=new THREE.Group();
+  scene.add(group);
+  let active=false,frameSize=100,highest=0;
+  const render=()=>{if(active)renderer.render(scene,camera);};
+  controls.addEventListener('change',render);
+
+  function resize(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+    camera.updateProjectionMatrix();
+    render();
+  }
+  const observer=new ResizeObserver(resize);
+  observer.observe(host);
+
+  function clear(){
+    active=false;
+    for(const child of [...group.children]){
+      group.remove(child);
+      child.traverse(object=>{
+        object.geometry?.dispose();
+        object.material?.dispose();
+      });
+    }
+  }
+
+  function reset(){
+    if(!active)return;
+    resize();
+    const distance=frameSize*(camera.aspect<1?1.65/camera.aspect:1.65);
+    camera.position.set(distance*.74,distance*.67+highest*.3,distance*.84);
+    controls.target.set(0,highest*.12,0);
+    controls.minDistance=frameSize*.12;
+    controls.maxDistance=Math.max(frameSize*10,distance*2);
+    controls.update();
+    render();
+  }
+
+  function show({parcel,buildable,zones,plaza,buildings,storyHeight}){
+    clear();
+    const [x0,y0,x1,y1]=bounds(parcel);
+    const cx=(x0+x1)/2,cy=(y0+y1)/2;
+    frameSize=Math.max(x1-x0,y1-y0,1000)/1000;
+    highest=0;
+    const modelPoint=([x,y])=>[(x-cx)/1000,(y-cy)/1000];
+    function shape(poly){
+      const points=poly.map(modelPoint);
+      const result=new THREE.Shape();
+      result.moveTo(...points[0]);
+      points.slice(1).forEach(point=>result.lineTo(...point));
+      result.closePath();
+      return result;
+    }
+    function outline(poly,y,color){
+      const vertices=poly.map(point=>{
+        const [x,z]=modelPoint(point);
+        return new THREE.Vector3(x,y,-z);
+      });
+      const geometry=new THREE.BufferGeometry().setFromPoints(vertices);
+      group.add(new THREE.LineLoop(geometry,new THREE.LineBasicMaterial({color})));
+    }
+    function surface(poly,y,color,opacity=1){
+      const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape(poly)),
+        new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,side:THREE.DoubleSide}));
+      mesh.rotation.x=-Math.PI/2;
+      mesh.position.y=y;
+      group.add(mesh);
+    }
+    function volume(poly,bottom,top,color){
+      if(top<=bottom||poly.length<3||area(poly)<1)return;
+      const geometry=new THREE.ExtrudeGeometry(shape(poly),{depth:top-bottom,bevelEnabled:false});
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.86}));
+      mesh.rotation.x=-Math.PI/2;
+      mesh.position.y=bottom;
+      const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,24),
+        new THREE.LineBasicMaterial({color:'#5b5850',transparent:true,opacity:.38}));
+      mesh.add(edge);
+      group.add(mesh);
+      highest=Math.max(highest,top);
+    }
+    surface(parcel,0,'#d8e1d6');
+    outline(parcel,.07,'#445761');
+    if(buildable)outline(buildable,.09,'#3b82a6');
+    for(const [i,zone] of zones.entries()){
+      surface(zone.polygon,.012*(i+1),zone.color,.16);
+      outline(zone.polygon,.10+i*.007,zone.color);
+    }
+    if(plaza){
+      surface(plaza.polygon,.08,'#bdcfac');
+      outline(plaza.polygon,.13,'#718568');
+    }
+    const height=floors=>floors*storyHeight/1000;
+    for(const building of buildings){
+      const {m,x,y,a,fl}=building;
+      const units=m.hatches||[];
+      const floors=building.unitFloors||Array(units.length).fill(fl);
+      const highestFloor=Math.max(fl,...floors);
+      const base=m.referenceOnly?0:Math.min(highestFloor,...floors);
+      if(base)volume(building.p,0,height(base),'#ded3ba');
+      units.forEach((poly,i)=>{
+        volume(transform(poly,x,y,a),height(base),height(floors[i]??fl),
+          (floors[i]??fl)===highestFloor?'#e8d6ab':'#d5c39b');
+      });
+      if(base<highestFloor){
+        for(const core of m.geometry||[]){
+          if(!core.closed||!['CORE_BOUNDARY','CORE','STAIR','ELEVATOR'].includes(core.layer))continue;
+          volume(transform(core.points,x,y,a),height(base),height(highestFloor),'#c2c8c3');
+        }
+      }
+    }
+    active=true;
+    reset();
+  }
+  return {clear,show,reset};
+}
+
+$('resetModel').onclick=()=>modelViewer?.reset();
+
+demo();
 </script></html>
