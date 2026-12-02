@@ -26,7 +26,19 @@ aside{padding:16px;background:#f5f7f9}
 #planTooltip{position:fixed;z-index:8;max-width:min(260px,calc(100vw - 16px));padding:9px 12px;white-space:pre-line;pointer-events:none;background:#fff;color:#24282d;border:1px solid #454c54;border-radius:6px;line-height:1.6;box-shadow:0 3px 9px #18273522}
 #canvas.inspectable{cursor:pointer}
 button:disabled{cursor:default;opacity:.55}
-</style><header>공동주택 규모검토 LAB <small>v0.3.14 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+
+#spacingControls{border-top:1px solid #e4e9ed;padding:8px 12px}
+.spacing-switch{position:relative;display:flex;gap:7px;align-items:center;margin:0;font-size:13px;color:#182735;cursor:pointer}
+.spacing-switch>span:first-child{margin-right:auto;font-weight:650}
+.spacing-switch input{position:absolute;width:1px;height:1px;opacity:0}
+.spacing-track{width:34px;height:19px;background:#667481;border-radius:12px;position:relative}
+.spacing-track::after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:white}
+.spacing-switch input:checked+.spacing-track{background:#205b73}
+.spacing-switch input:checked+.spacing-track::after{transform:translateX(15px)}
+.spacing-switch input:focus-visible+.spacing-track{outline:2px solid #205b73;outline-offset:3px}
+.spacing-on,.spacing-switch input:checked~.spacing-off{display:none}
+.spacing-switch input:checked~.spacing-on{display:inline}
+</style><header>공동주택 규모검토 LAB <small>v0.3.15 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -37,7 +49,7 @@ button:disabled{cursor:default;opacity:.55}
 <option value="">배치 목표를 선택하세요</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
 <div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25"></div>
 <p id="layoutGoalHint"></p><label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
-<small>0은 동 내부 동일 층수입니다. 기본은 세대수 우선이며 같은 세대수라면 단차안을 검토합니다. 이격·구간 제한은 동의 최고 층수로 검토합니다.</small><label><input id="preferStep" type="checkbox" style="width:auto"> 목표 미달이어도 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>채광창 검토선 길이는 해당 유닛 부분의 H × 배율입니다. 방향 이격 실험은 모든 후보에 채광창 표시가 필요합니다. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></section></aside><section><label id="spacingControls" hidden><input id="showSpacing" type="checkbox" checked style="width:auto"> 채광창 인동거리 바 표시 <small>파랑: 검토 구간 내 장애물 없음 · 빨강: 다른 동과 만남 · 켜면 결과 DXF에도 저장</small></label><label id="trialOutlineControls" hidden><input id="showTrialOutline" type="checkbox" style="width:auto"> 실험 배치 외곽 표시 <small>점선 · 배치와 거리 계산에 사용하는 범위</small></label><p id="daylightStatus" role="status"></p><div id="planTooltip" role="status" hidden></div><div class="plan-panel">
+<small>0은 동 내부 동일 층수입니다. 기본은 세대수 우선이며 같은 세대수라면 단차안을 검토합니다. 이격·구간 제한은 동의 최고 층수로 검토합니다.</small><label><input id="preferStep" type="checkbox" style="width:auto"> 목표 미달이어도 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>채광창 검토선 길이는 해당 유닛 부분의 H × 배율입니다. 방향 이격 실험은 모든 후보에 채광창 표시가 필요합니다. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></section></aside><section><p id="daylightStatus" role="status"></p><div id="planTooltip" role="status" hidden></div><div class="plan-panel">
 <canvas id="canvas" aria-label="주동 배치도"></canvas>
 <div class="summary-panel">
 <table class="summary-table" aria-describedby="outdoorNote">
@@ -49,6 +61,15 @@ button:disabled{cursor:default;opacity:.55}
 </tbody>
 </table>
 <p id="outdoorNote" hidden></p>
+<div id="spacingControls" hidden>
+  <label class="spacing-switch">
+    <span>인동바</span>
+    <input id="showSpacing" type="checkbox" role="switch" aria-label="인동바 표시" checked>
+    <span class="spacing-track" aria-hidden="true"></span>
+    <span class="spacing-on" aria-hidden="true">켜기</span>
+    <span class="spacing-off" aria-hidden="true">끄기</span>
+  </label>
+</div>
 </div></div><p id="status"></p><div class="building-table"><table><thead><tr><th>동</th><th>유형</th><th>동 층수 범위</th><th>세대수</th><th>기준 검토 길이(mm)</th></tr></thead><tbody id="rows"></tbody></table></div></section></main><script>
 'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,source='가상 예제',fileText='',scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$('boundaryLayers').replaceChildren();$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];source='가상 예제 — 실제 84형 아님';placed=[];layoutPlaza=null;draw();report()}
 
@@ -1488,7 +1509,6 @@ function drawSpacing(ctx,xy,checks) {
   }
 }
 $('showSpacing').onchange=draw;
-$('showTrialOutline').onchange=draw;
 
 function drawZonePattern(ctx,zone,xy,scale) {
   if(!zone.pattern?.length)return;
@@ -1535,7 +1555,6 @@ if(preserveTooltip!==true){
   $('canvas').classList?.remove('inspectable');
   closePlanTooltip();
 }
-$('trialOutlineControls').hidden=!placed.some(item=>item.m.referenceOnly);
 $('daylightStatus').textContent='';
 if(!site||!limit)return;let [x0,y0,x1,y1]=bounds(site);scale=Math.min((w-50)/(x1-x0),(h-50)/(y1-y0));offset=[(w-(x1-x0)*scale)/2-x0*scale,(h+(y1-y0)*scale)/2+y0*scale];const xy=p=>[p[0]*scale+offset[0],offset[1]-p[1]*scale];function shape(p,fill,stroke,dash=[]){ctx.beginPath();p.forEach((v,i)=>{let [x,y]=xy(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=stroke;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}function detailLine(points, closed, color='#52616c'){ctx.beginPath();points.forEach((p,i)=>{let [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(closed)ctx.closePath();ctx.strokeStyle=color;ctx.stroke()}shape(site,'#f2f4f5','#5c6d77');shape(limit,'#eaf2f4','#317c9b',[6,4]);for(const zone of siteZones){
 ctx.save();ctx.globalAlpha=.14;shape(zone.polygon,zone.color,zone.color);ctx.restore();
@@ -1543,7 +1562,6 @@ drawZonePattern(ctx,zone,xy,scale);
 shape(zone.polygon,null,zone.color);
 }if(layoutPlaza){shape(layoutPlaza.polygon,'#dce9d6','#4c7453',[4,3]);const [x,y]=xy([layoutPlaza.x,layoutPlaza.y]);ctx.fillStyle='#35573d';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText('중앙광장',x,y)}placed.forEach((v,i)=>{
 if(!v.m.referenceOnly)shape(v.p,'#d7bd71','#77632d');
-else if($('showTrialOutline').checked)shape(v.p,null,'#9a6d46',[5,4]);
 const hatches=v.m.hatches||[];
 hatches.forEach((p,j)=>shape(transform(p,v.x,v.y,v.a),
   (v.unitFloors?.[j]??v.fl)<v.fl?'#f8eaba':'#e8c568','#a28c46'));
