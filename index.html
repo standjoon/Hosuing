@@ -1,9 +1,9 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공동주택 규모검토 LAB</title><style>
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px;font-weight:700}header small{font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0;font-weight:700}section{padding:20px;min-width:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:white;padding:14px;border-radius:7px}.stat b{display:block;font-size:24px;margin-top:5px}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#detailCanvas{height:clamp(340px,65vh,650px);margin-top:8px}#buildingDetail{margin-top:24px}#buildingSelect{max-width:420px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap}#status{white-space:pre-wrap;color:#805a20} @media(max-width:760px){main{display:block}.stats{grid-template-columns:repeat(2,1fr)}canvas{height:400px}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.2 · DXF 규모검토 실험</small></header><main><aside><b>프로젝트 설정</b><label>대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label>대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label>건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p><small>조립용 유닛은 UNIT_BOUNDARY, 코어·복도 모듈은 CORE_BOUNDARY를 사용합니다. 서로 연결할 외곽 변은 UNIT_JOIN으로 지정합니다. 22.dxf의 세대 해치는 상세 평면에서 확인할 수 있습니다.</small></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label><small>조립용 모듈이 없을 때 원본 완성 주동의 볼록 외곽으로 비교합니다.</small></div><label>목표 세대수</label><input id="target" type="number" min="1" value="364"><label>층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="layoutGoal">배치 목표 (필수)</label><select id="layoutGoal" required>
+</style><header>공동주택 규모검토 LAB <small>v0.3.3 · DXF 규모검토 실험</small></header><main><aside><b>프로젝트 설정</b><label>대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label>대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label>건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p><small>조립용 유닛은 UNIT_BOUNDARY, 코어·복도 모듈은 CORE_BOUNDARY를 사용합니다. 서로 연결할 외곽 변은 UNIT_JOIN으로 지정합니다. 채광창은 DAYLIGHT_WINDOW 레이어의 LINE으로 시작점(창 위치)과 끝점(외측 방향)을 표시합니다.</small></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label><small>조립용 모듈이 없을 때 원본 완성 주동의 볼록 외곽으로 비교합니다.</small></div><label>목표 세대수</label><input id="target" type="number" min="1" value="364"><label>층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="layoutGoal">배치 목표 (필수)</label><select id="layoutGoal" required>
 <option value="">배치 목표를 선택하세요</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
 <div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25"></div>
-<p id="layoutGoalHint"></p><label>탐색 시드</label><input id="seed" type="number" value="42"><button class="primary" id="run">자동 배치 실행</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>전방향 max(H) × 배율의 보수적 거리 검토. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></aside><section><div class="stats"><div class="stat">세대수<b id="count">0</b></div><div class="stat">주거동<b id="buildings">0</b></div><div class="stat">외곽 면적 합계 (㎡)<b id="area">0</b></div><div class="stat">최소 이격 (mm)<b id="gap">—</b></div></div><label id="spacingControls" hidden><input id="showSpacing" type="checkbox" checked style="width:auto"> 인동거리 바 표시 <small>각 동의 가장 가까운 이웃 · 실제 거리 / 필요 거리</small></label><canvas id="canvas"></canvas><p id="status"></p><table><thead><tr><th>동</th><th>유형</th><th>층수</th><th>세대수</th><th>필요 이격(mm)</th></tr></thead><tbody id="rows"></tbody></table><div id="buildingDetail" hidden>
+<p id="layoutGoalHint"></p><label>탐색 시드</label><input id="seed" type="number" value="42"><button class="primary" id="run">자동 배치 실행</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>배치 탐색은 전방향 이격을 적용합니다. 화면의 채광창 검토선은 창이 속한 동의 H × 배율입니다. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></aside><section><div class="stats"><div class="stat">세대수<b id="count">0</b></div><div class="stat">주거동<b id="buildings">0</b></div><div class="stat">외곽 면적 합계 (㎡)<b id="area">0</b></div><div class="stat">최소 외곽 이격 (mm)<b id="gap">—</b></div></div><label id="spacingControls" hidden><input id="showSpacing" type="checkbox" checked style="width:auto"> 채광창 인동거리 바 표시 <small>파랑: 검토 구간 내 장애물 없음 · 빨강: 다른 동과 만남</small></label><p id="daylightStatus" role="status"></p><canvas id="canvas"></canvas><p id="status"></p><table><thead><tr><th>동</th><th>유형</th><th>층수</th><th>세대수</th><th>필요 이격(mm)</th></tr></thead><tbody id="rows"></tbody></table><div id="buildingDetail" hidden>
 <label for="buildingSelect">주동 상세 평면</label><select id="buildingSelect"></select>
 <canvas id="detailCanvas" aria-label="세대 외곽 면적과 주동 CAD 상세선"></canvas>
 <p id="detailNote"></p></div></section></main><script>
@@ -16,7 +16,7 @@ function parseDXF(text, includeBlockBoundaries = false) {
   let section = '', entity = null, block = null, units;
   const blocks = new Map(), inserts = [];
   const boundaries = [], joins = [], details = [];
-  const detailLayers = new Set(["CORE","STAIR","ELEVATOR","CORRIDOR","BALCONY"]);
+  const detailLayers = new Set(["CORE","STAIR","ELEVATOR","CORRIDOR","BALCONY","DAYLIGHT_WINDOW"]);
   function finish() {
     if (entity?.blockHeader) {
       block = entity;
@@ -393,9 +393,10 @@ function readBlockPlans(text, fileName) {
     if (!hatches.length) return null;
     const name=fileName.replace(/\.dxf$/i,'')+' · '+rootHandle;
     if (footprint && (!simpleOutline(footprint) || hatches.some(p=>!covers(footprint,p)) ||
-        geometry.some(g=>g.points.some(p=>!inside(p,footprint))))) {
+        geometry.some(g=>g.layer!=='DAYLIGHT_WINDOW'&&g.points.some(p=>!inside(p,footprint))))) {
       throw Error(name+'의 주동 외곽과 세대·상세선을 확인하세요.');
     }
+    if(footprint)validateDaylightMarkers(geometry,footprint);
     return {name,units:hatches.length,poly:footprint,hatches,geometry,referenceOnly:!footprint};
   }).filter(Boolean);
 }
@@ -436,7 +437,8 @@ async function readUnit(file) {
   const geometry=details.map(item=>({
     layer:item.layer,closed:Boolean(item.closed),points:(item.line||boundaryPolygon(item)).map(local)
   }));
-  if (geometry.some(item=>item.points.some(point=>!point.every(Number.isFinite)||!inside(point,polygon)))) {
+  validateDaylightMarkers(geometry,polygon);
+  if (geometry.some(item=>item.layer!=='DAYLIGHT_WINDOW'&&item.points.some(point=>!point.every(Number.isFinite)||!inside(point,polygon)))) {
     throw Error('상세선이 지정된 모듈 외곽 밖에 있습니다.');
   }
   if (core) geometry.unshift({layer:'CORE',closed:true,points:polygon});
@@ -469,7 +471,8 @@ function readBuilding(file, buildings, boundaries, details, assumedMillimeters) 
       points:center(item.line || boundaryPolygon(item))
     };
   });
-  if (geometry.some(item=>item.points.some(point=>!inside(point,poly)))) {
+  validateDaylightMarkers(geometry,poly);
+  if (geometry.some(item=>item.layer!=='DAYLIGHT_WINDOW'&&item.points.some(point=>!inside(point,poly)))) {
     throw Error('주동 외곽을 벗어나는 상세선이 있습니다. 발코니를 포함한 주동 외곽을 지정하세요.');
   }
   const name = file.name.replace(/\.dxf$/i,'');
@@ -592,7 +595,7 @@ $('lib').onchange = async () => {
 };
 function settings(){let h=+$('height').value,r=+$('ratio').value,f=+$('floors').value,t=+$('target').value;if(!(h>0&&r>=0&&Number.isInteger(f)&&f>0&&f<=60&&Number.isInteger(t)&&t>0))throw Error('설정값을 확인하세요');return {h,r,f,t}}
 function referenceEnvelope(plan) {
-  const points=[...plan.hatches.flat(),...plan.geometry.flatMap(item=>item.points)]
+  const points=[...plan.hatches.flat(),...plan.geometry.filter(item=>item.layer!=='DAYLIGHT_WINDOW').flatMap(item=>item.points)]
     .sort(([ax,ay],[bx,by])=>ax-bx || ay-by);
   function chain(sorted) {
     const hull=[];
@@ -780,80 +783,99 @@ report(feedback.textContent+'\n탐색 후보 '+candidateCount+'개 · 공통 배
 }catch(error){feedback.textContent=error.message;$('status').textContent=error.message}
 finally{button.disabled=false}
 };
-function nearestSpacing(buildings) {
-  const closest = Array(buildings.length).fill(null);
-  function measure(p,q) {
-    let best = {distance:Infinity};
-    function project(point,start,end,reverse) {
-      const dx=end[0]-start[0],dy=end[1]-start[1];
-      const fraction=Math.max(0,Math.min(1,((point[0]-start[0])*dx+(point[1]-start[1])*dy)/(dx*dx+dy*dy||1)));
-      const other=[start[0]+fraction*dx,start[1]+fraction*dy];
-      const distance=Math.hypot(point[0]-other[0],point[1]-other[1]);
-      if(distance<best.distance)best={distance,from:reverse?other:point,to:reverse?point:other};
+function validateDaylightMarkers(items,footprint) {
+  for(const item of items.filter(g=>g.layer==='DAYLIGHT_WINDOW')){
+    const [start,end]=item.points;
+    if(item.closed||item.points.length!==2||!start.every(Number.isFinite)||!end.every(Number.isFinite)||
+       samePoint(start,end)||!inside(start,footprint)||inside(end,footprint)){
+      throw Error('DAYLIGHT_WINDOW는 창 위치에서 시작해 모듈 외측을 향하는 LINE이어야 합니다.');
     }
-    const pEdges=edges(p),qEdges=edges(q);
-    for(const point of p)for(const [a,b] of qEdges)project(point,a,b,false);
-    for(const point of q)for(const [a,b] of pEdges)project(point,a,b,true);
-    return best;
   }
-  buildings.forEach((first,i)=>buildings.slice(i+1).forEach((second,k)=>{
-    const j=i+k+1;
-    const pair={i,j,...measure(first.p,second.p),
-      required:Math.max(first.fl,second.fl)*Number($('height').value)*Number($('ratio').value)};
-    if(pair.distance<(closest[i]?.distance??Infinity))closest[i]=pair;
-    if(pair.distance<(closest[j]?.distance??Infinity))closest[j]=pair;
-  }));
-  return [...new Set(closest.filter(Boolean))];
 }
 
-function drawSpacing(ctx,xy,width,height) {
-  const pairs=nearestSpacing(placed);
-  const labels=[];
-  for(const pair of pairs){
-    const [ax,ay]=xy(pair.from),[bx,by]=xy(pair.to);
-    const pixelLength=Math.hypot(bx-ax,by-ay);
-    if(!pixelLength)continue;
-    const nx=(ay-by)/pixelLength,ny=(bx-ax)/pixelLength;
-    const color=pair.distance+1e-6>=pair.required?'#125c7d':'#a32231';
-    ctx.strokeStyle=color;
-    ctx.lineWidth=1.8;
-    ctx.beginPath();
-    ctx.moveTo(ax,ay);
-    ctx.lineTo(bx,by);
-    for(const [x,y] of [[ax,ay],[bx,by]]){
-      ctx.moveTo(x-nx*5,y-ny*5);
-      ctx.lineTo(x+nx*5,y+ny*5);
+function firstRayHit(start,direction,length,polygon) {
+  if(inside(start,polygon))return 0;
+  let hit=Infinity;
+  const [dx,dy]=direction;
+  for(const [a,b] of edges(polygon)){
+    const x=a[0]-start[0],y=a[1]-start[1],ex=b[0]-a[0],ey=b[1]-a[1];
+    const denominator=dx*ey-dy*ex;
+    if(Math.abs(denominator)<1e-8){
+      if(Math.abs(x*dy-y*dx)>1e-6)continue;
+      const aDist=x*dx+y*dy,bDist=aDist+ex*dx+ey*dy;
+      if(Math.max(aDist,bDist)>=0&&Math.min(aDist,bDist)<=length)hit=Math.min(hit,Math.max(0,Math.min(aDist,bDist)));
+      continue;
     }
-    ctx.stroke();
-    labels.push({pair,x:(ax+bx)/2,y:(ay+by)/2,color});
+    const t=(x*ey-y*ex)/denominator;
+    const u=(x*dy-y*dx)/denominator;
+    if(t>=0&&t<=length&&u>=-1e-9&&u<=1+1e-9)hit=Math.min(hit,t);
   }
+  return hit;
+}
+
+function daylightChecks(buildings,perFloor) {
+  const checks=[];
+  let unmarked=0;
+  for(const [i,building] of buildings.entries()){
+    const windows=(building.m.geometry||[]).filter(g=>g.layer==='DAYLIGHT_WINDOW');
+    if(!windows.length)unmarked++;
+    const length=building.fl*perFloor;
+    for(const window of windows){
+      const [start,end]=transform(window.points,building.x,building.y,building.a);
+      const magnitude=Math.hypot(end[0]-start[0],end[1]-start[1]);
+      if(!magnitude||window.points.length!==2)continue;
+      const direction=[(end[0]-start[0])/magnitude,(end[1]-start[1])/magnitude];
+      const at=t=>[start[0]+direction[0]*t,start[1]+direction[1]*t];
+      let hit=Infinity, obstacle=null;
+      for(const [j,neighbor] of buildings.entries()){
+        if(i===j)continue;
+        const candidate=firstRayHit(start,direction,length,neighbor.p);
+        if(candidate<hit){hit=candidate;obstacle=j+1}
+      }
+      checks.push({building:i+1,start,end:at(length),length,hit,hitPoint:at(Math.min(hit,length)),obstacle});
+    }
+  }
+  return {checks,unmarked};
+}
+
+function drawSpacing(ctx,xy,checks) {
   ctx.font='600 11px system-ui';
   ctx.textAlign='center';
-  ctx.textBaseline='middle';
-  const used=[];
-  for(const {pair,x,y,color} of labels){
-    const label=(pair.distance/1000).toFixed(2)+' / '+(pair.required/1000).toFixed(2)+' m';
-    const w=ctx.measureText(label).width+12;
-    const cx=Math.max(w/2+2,Math.min(width-w/2-2,x));
-    let cy=Math.max(11,Math.min(height-11,y-12));
-    for(const offset of [0,20,-20,40,-40]){
-      const candidate=Math.max(11,Math.min(height-11,y-12+offset));
-      if(used.every(other=>Math.abs(other.x-cx)>(other.w+w)/2+2||Math.abs(other.y-candidate)>19)){
-        cy=candidate;
-        break;
-      }
+  ctx.textBaseline='bottom';
+  for(const {start,end,hitPoint,length,hit,obstacle} of checks){
+    const [ax,ay]=xy(start),[bx,by]=xy(end),[hx,hy]=xy(hitPoint);
+    const blocked=obstacle!==null;
+    const color=blocked?'#a32231':'#125c7d';
+    ctx.strokeStyle=color;
+    ctx.lineWidth=1.8;
+    if(blocked){
+      ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(bx,by);ctx.stroke();
+      ctx.setLineDash([]);
     }
-    used.push({x:cx,y:cy,w});
-    ctx.fillStyle='#fff';
-    ctx.fillRect(cx-w/2,cy-9,w,18);
-    ctx.fillStyle=color;
-    ctx.fillText(label,cx,cy);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(hx,hy);ctx.stroke();
+    ctx.beginPath();ctx.arc(ax,ay,2.5,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();
+    if(blocked){ctx.beginPath();ctx.arc(hx,hy,3.5,0,2*Math.PI);ctx.fill();}
+    const text=blocked?obstacle+'동 · '+(hit/1000).toFixed(2)+' m':(length/1000).toFixed(2)+' m';
+    const labelX=(ax+hx)/2,labelY=(ay+hy)/2-4;
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeText(text,labelX,labelY);
+    ctx.fillText(text,labelX,labelY);
   }
 }
 $('showSpacing').onchange=draw;
 
-function draw(){let c=$('canvas'),w=c.clientWidth||800,h=c.clientHeight||560,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;let ctx=c.getContext('2d');ctx.scale(d,d);$('spacingControls').hidden=placed.length<2;if(!site||!limit)return;let [x0,y0,x1,y1]=bounds(site);scale=Math.min((w-50)/(x1-x0),(h-50)/(y1-y0));offset=[(w-(x1-x0)*scale)/2-x0*scale,(h+(y1-y0)*scale)/2+y0*scale];const xy=p=>[p[0]*scale+offset[0],offset[1]-p[1]*scale];function shape(p,fill,stroke,dash=[]){ctx.beginPath();p.forEach((v,i)=>{let [x,y]=xy(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}function detailLine(points, closed){ctx.beginPath();points.forEach((p,i)=>{let [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(closed)ctx.closePath();ctx.strokeStyle='#52616c';ctx.stroke()}shape(site,'#f2f4f5','#5c6d77');shape(limit,'#eaf2f4','#317c9b',[6,4]);if(layoutPlaza){shape(layoutPlaza.polygon,'#dce9d6','#4c7453',[4,3]);const [x,y]=xy([layoutPlaza.x,layoutPlaza.y]);ctx.fillStyle='#35573d';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText('중앙광장',x,y)}placed.forEach((v,i)=>{shape(v.p,'#d7bd71','#77632d');for(let p of v.m.hatches||[])shape(transform(p,v.x,v.y,v.a),'#f4d983','#a28c46');for(const item of v.m.geometry||[])detailLine(transform(item.points,v.x,v.y,v.a),item.closed);let [x,y]=xy([v.x,v.y]);ctx.fillStyle='#152b38';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(`${i+1}동 ${v.fl}F`,x,y)});
-if(placed.length>1&&$('showSpacing').checked){ctx.save();drawSpacing(ctx,xy,w,h);ctx.restore()}
+function draw(){let c=$('canvas'),w=c.clientWidth||800,h=c.clientHeight||560,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;let ctx=c.getContext('2d');ctx.scale(d,d);$('spacingControls').hidden=true;
+$('daylightStatus').textContent='';
+if(!site||!limit)return;let [x0,y0,x1,y1]=bounds(site);scale=Math.min((w-50)/(x1-x0),(h-50)/(y1-y0));offset=[(w-(x1-x0)*scale)/2-x0*scale,(h+(y1-y0)*scale)/2+y0*scale];const xy=p=>[p[0]*scale+offset[0],offset[1]-p[1]*scale];function shape(p,fill,stroke,dash=[]){ctx.beginPath();p.forEach((v,i)=>{let [x,y]=xy(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}function detailLine(points, closed){ctx.beginPath();points.forEach((p,i)=>{let [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(closed)ctx.closePath();ctx.strokeStyle='#52616c';ctx.stroke()}shape(site,'#f2f4f5','#5c6d77');shape(limit,'#eaf2f4','#317c9b',[6,4]);if(layoutPlaza){shape(layoutPlaza.polygon,'#dce9d6','#4c7453',[4,3]);const [x,y]=xy([layoutPlaza.x,layoutPlaza.y]);ctx.fillStyle='#35573d';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText('중앙광장',x,y)}placed.forEach((v,i)=>{shape(v.p,'#d7bd71','#77632d');for(let p of v.m.hatches||[])shape(transform(p,v.x,v.y,v.a),'#f4d983','#a28c46');for(const item of v.m.geometry||[])if(item.layer!=='DAYLIGHT_WINDOW')detailLine(transform(item.points,v.x,v.y,v.a),item.closed);let [x,y]=xy([v.x,v.y]);ctx.fillStyle='#152b38';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(`${i+1}동 ${v.fl}F`,x,y)});
+if(placed.length){
+  const {checks,unmarked}=daylightChecks(placed,Number($('height').value)*Number($('ratio').value));
+  const blocked=checks.filter(check=>check.obstacle!==null).length;
+  $('spacingControls').hidden=!checks.length;
+  $('daylightStatus').textContent=(checks.length?
+    '채광창 방향 검토 '+checks.length+'개 · 다른 동과 만남 '+blocked+'개':'')+
+    (unmarked?(checks.length?' · ':'')+'채광창 방향 미지정 '+unmarked+'개 동 · 방향 검토 보류':'');
+  if(checks.length&&$('showSpacing').checked){ctx.save();drawSpacing(ctx,xy,checks);ctx.restore()}
+}
 ctx.fillStyle='#526372';ctx.textAlign='left';ctx.fillText('N ↑ (CAD +Y 가정)',12,18)}
 
 function unitLabelPoint(poly) {
@@ -904,7 +926,7 @@ function drawBuildingDetail() {
   if (m.poly) path(m.poly,'#e1e5ec',true);
   for (const poly of m.hatches||[]) path(poly,'#ede6a9',true,'#e0d481');
   const strokes={CORE:'#c4d4eb',STAIR:'#b1d9eb',ELEVATOR:'#b1d9eb',CORRIDOR:'#c0b5dd',BALCONY:'#aeb8c9'};
-  for (const item of m.geometry||[]) path(item.points,strokes[item.layer]||'#a6aeb9',item.closed);
+  for (const item of m.geometry||[]) if(item.layer!=='DAYLIGHT_WINDOW')path(item.points,strokes[item.layer]||'#a6aeb9',item.closed);
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.font='600 13px system-ui';
@@ -951,5 +973,12 @@ for(let id of ['height','ratio','floors','target','seed'])$(id).oninput=()=>{pla
   add(transform(p,v.x,v.y,v.a),'UNIT_OUTLINE');
   const [[x,y]]=transform([unitLabelPoint(p)],v.x,v.y,v.a);
   lines.push('0','TEXT','100','AcDbEntity','8','UNIT_AREA','100','AcDbText','10',String(x),'20',String(y),'30','0','40','350','1',(area(p)/1e6).toFixed(2)+' m2');
-}for(const item of v.m.geometry||[])add(transform(item.points,v.x,v.y,v.a),item.layer,item.closed)});lines.push('0','ENDSEC','0','EOF');let url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='layout.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};demo();
+}for(const item of v.m.geometry||[]){
+  const points=transform(item.points,v.x,v.y,v.a);
+  if(item.layer==='DAYLIGHT_WINDOW'){
+    const [[ax,ay],[bx,by]]=points;
+    lines.push('0','LINE','100','AcDbEntity','8',item.layer,'100','AcDbLine',
+      '10',String(ax),'20',String(ay),'30','0','11',String(bx),'21',String(by),'31','0');
+  }else add(points,item.layer,item.closed);
+}});lines.push('0','ENDSEC','0','EOF');let url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='layout.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};demo();
 </script></html>
