@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공동주택 규모검토 LAB</title><style>
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px;font-weight:700}header small{font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0;font-weight:700}section{padding:20px;min-width:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:white;padding:14px;border-radius:7px}.stat b{display:block;font-size:24px;margin-top:5px}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#detailCanvas{height:clamp(340px,65vh,650px);margin-top:8px}#buildingDetail{margin-top:24px}#buildingSelect{max-width:420px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap}#status{white-space:pre-wrap;color:#805a20} @media(max-width:760px){main{display:block}.stats{grid-template-columns:repeat(2,1fr)}canvas{height:400px}}
-</style><header>공동주택 규모검토 LAB <small>v0.2.3 · DXF 규모검토 실험</small></header><main><aside><b>프로젝트 설정</b><label>대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label>대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label>건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p><small>개별 유닛은 UNIT_BOUNDARY·UNIT_JOIN으로 지정합니다. 완성 주동은 BUILDING_BOUNDARY와 세대별 UNIT_BOUNDARY를 사용합니다. 상세선 레이어는 CORE, STAIR, ELEVATOR, CORRIDOR, BALCONY입니다.</small></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 외곽 미지정 주동으로 실험 배치</label><small>원본 선을 모두 감싸는 볼록 외곽으로 배치를 검토합니다. 실제 주동 외곽은 별도 확인이 필요합니다.</small></div><label>목표 세대수</label><input id="target" type="number" min="1" value="364"><label>층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label>탐색 시드</label><input id="seed" type="number" value="42"><button class="primary" id="run">자동 배치 실행</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>전방향 max(H) × 배율의 보수적 거리 검토. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></aside><section><div class="stats"><div class="stat">세대수<b id="count">0</b></div><div class="stat">주거동<b id="buildings">0</b></div><div class="stat">외곽 면적 합계 (㎡)<b id="area">0</b></div><div class="stat">최소 이격 (mm)<b id="gap">—</b></div></div><canvas id="canvas"></canvas><p id="status"></p><table><thead><tr><th>동</th><th>유형</th><th>층수</th><th>세대수</th><th>필요 이격(mm)</th></tr></thead><tbody id="rows"></tbody></table><div id="buildingDetail" hidden>
+</style><header>공동주택 규모검토 LAB <small>v0.3.0 · DXF 규모검토 실험</small></header><main><aside><b>프로젝트 설정</b><label>대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label>대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label>건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p><small>조립용 유닛은 UNIT_BOUNDARY, 코어·복도 모듈은 CORE_BOUNDARY를 사용합니다. 서로 연결할 외곽 변은 UNIT_JOIN으로 지정합니다. 22.dxf의 세대 해치는 상세 평면에서 확인할 수 있습니다.</small></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label><small>조립용 모듈이 없을 때 원본 완성 주동의 볼록 외곽으로 비교합니다.</small></div><label>목표 세대수</label><input id="target" type="number" min="1" value="364"><label>층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label>탐색 시드</label><input id="seed" type="number" value="42"><button class="primary" id="run">자동 배치 실행</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>전방향 max(H) × 배율의 보수적 거리 검토. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></aside><section><div class="stats"><div class="stat">세대수<b id="count">0</b></div><div class="stat">주거동<b id="buildings">0</b></div><div class="stat">외곽 면적 합계 (㎡)<b id="area">0</b></div><div class="stat">최소 이격 (mm)<b id="gap">—</b></div></div><canvas id="canvas"></canvas><p id="status"></p><table><thead><tr><th>동</th><th>유형</th><th>층수</th><th>세대수</th><th>필요 이격(mm)</th></tr></thead><tbody id="rows"></tbody></table><div id="buildingDetail" hidden>
 <label for="buildingSelect">주동 상세 평면</label><select id="buildingSelect"></select>
 <canvas id="detailCanvas" aria-label="세대 외곽 면적과 주동 CAD 상세선"></canvas>
 <p id="detailNote"></p></div></section></main><script>
-'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],unitLoading=false,placed=[],source='가상 예제',fileText='',scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$('boundaryLayers').replaceChildren();$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];source='가상 예제 — 실제 84형 아님';placed=[];draw();report()}
+'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],source='가상 예제',fileText='',scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$('boundaryLayers').replaceChildren();$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];source='가상 예제 — 실제 84형 아님';placed=[];draw();report()}
 
 const ARC_TOLERANCE_MM = 1;
 
@@ -403,7 +403,7 @@ async function readUnit(file) {
   if (buildings.length) return readBuilding(file, buildings, boundaries, details, assumedMillimeters);
   const blockPlans=readBlockPlans(text,file.name);
   if (blockPlans?.length) return {name:file.name, blockPlans, assumedMillimeters};
-  const named = boundaries.filter(b => b.layer.toUpperCase() === 'UNIT_BOUNDARY');
+  const named = boundaries.filter(b => ['UNIT_BOUNDARY','CORE_BOUNDARY'].includes(b.layer.toUpperCase()));
   const matches = named.length ? named : boundaries;
   if (matches.length !== 1) throw Error('UNIT_BOUNDARY 폐합 LWPOLYLINE 하나를 지정하세요.');
   const boundary = matches[0];
@@ -428,7 +428,15 @@ async function readUnit(file) {
     }
     ports.add(index);
   }
-  return {name:file.name.replace(/\.dxf$/i,''), polygon, ports:[...ports], assumedMillimeters};
+  const core=boundary.layer.toUpperCase()==='CORE_BOUNDARY';
+  const geometry=details.map(item=>({
+    layer:item.layer,closed:Boolean(item.closed),points:(item.line||boundaryPolygon(item)).map(local)
+  }));
+  if (geometry.some(item=>item.points.some(point=>!point.every(Number.isFinite)||!inside(point,polygon)))) {
+    throw Error('상세선이 지정된 모듈 외곽 밖에 있습니다.');
+  }
+  if (core) geometry.unshift({layer:'CORE',closed:true,points:polygon});
+  return {name:file.name.replace(/\.dxf$/i,''), polygon, ports:[...ports], assumedMillimeters, core, geometry};
 }
 
 
@@ -464,7 +472,7 @@ function readBuilding(file, buildings, boundaries, details, assumedMillimeters) 
   return {name, assumedMillimeters, template:{name, units:hatches.length, poly, hatches, geometry}};
 }
  
-function joinUnits(first, second) {
+function joinUnits(first, second, keepPorts=false) {
   const a = first.polygon, b = second.polygon;
   const at = (p,i) => p[i%p.length];
   for (const i of first.ports) for (const j of second.ports) {
@@ -473,7 +481,8 @@ function joinUnits(first, second) {
     const [ex,ey] = [other[0]-b[j][0],other[1]-b[j][1]];
     if (Math.abs(Math.hypot(dx,dy)-Math.hypot(ex,ey)) > JOIN_TOLERANCE_MM) continue;
     const angle = Math.atan2(dy,dx)-Math.atan2(ey,ex);
-    const moved = transform(b.map(([x,y])=>[x-b[j][0],y-b[j][1]]),end[0],end[1],angle);
+    const move = p=>transform(p.map(([x,y])=>[x-b[j][0],y-b[j][1]]),end[0],end[1],angle);
+    const moved = move(b);
     moved[j] = end;
     moved[(j+1)%b.length] = start;
     // Follow each perimeter around the outside, omitting the shared wall.
@@ -485,9 +494,44 @@ function joinUnits(first, second) {
     if (Math.abs(area(poly)-area(a)-area(moved)) > 0.01) continue;
     const [x0,y0,x1,y1] = bounds(poly);
     const center = p => p.map(([x,y])=>[x-(x0+x1)/2,y-(y0+y1)/2]);
-    return {name:first.name+' + '+second.name, units:2, poly:center(poly), hatches:[center(a),center(moved)]};
+    const remaining=first.ports.filter(port=>port!==i).map(port=>[a[port],at(a,port+1)]);
+    const ports=remaining.map(([u,v])=>edges(poly).findIndex(([x,y])=>samePoint(u,x)&&samePoint(v,y))).filter(i=>i>=0);
+    const hatches=[...(first.hatches??(first.core?[]:[a])),moved];
+    const geometry=[...(first.geometry||[]),...(second.geometry||[]).map(item=>({...item,points:move(item.points)}))];
+    const name=first.name+' + '+second.name;
+    if (keepPorts) return {name,polygon:poly,ports,hatches,geometry};
+    return {name,units:hatches.length,poly:center(poly),hatches:hatches.map(center),
+      geometry:geometry.map(item=>({...item,points:center(item.points)}))};
   }
   return null;
+}
+
+function assembleOnCore(core, units) {
+  const complete=[];
+  function attach(current) {
+    for (const unit of units) {
+      for (const port of current.ports) {
+        const next=joinUnits({...current,ports:[port]},unit,true);
+        if (!next) continue;
+        const left=current.ports.filter(index=>index!==port).map(index=>edges(current.polygon)[index]);
+        next.ports=left.map(([u,v])=>edges(next.polygon).findIndex(([a,b])=>samePoint(a,u)&&samePoint(b,v))).filter(index=>index>=0);
+        if (next.hatches.length>=2) {
+          const [x0,y0,x1,y1]=bounds(next.polygon);
+          const center=poly=>poly.map(([x,y])=>[x-(x0+x1)/2,y-(y0+y1)/2]);
+          const poly=center(next.polygon);
+          const key=poly.map(([x,y])=>Math.round(x*100)+','+Math.round(y*100)).sort().join('|')+
+            '/'+next.hatches.map(h=>Math.round(area(h))).sort().join(',');
+          if (!complete.some(m=>m.key===key)) complete.push({key,name:next.name,units:next.hatches.length,
+            poly,hatches:next.hatches.map(center),geometry:next.geometry.map(item=>({...item,points:center(item.points)})),
+            assembled:true});
+        }
+        if (next.hatches.length<5 && next.ports.length && complete.length<24) attach(next);
+        if (complete.length>=24) return;
+      }
+    }
+  }
+  attach({...core,hatches:[]});
+  return complete;
 }
 
 $('lib').onchange = async () => {
@@ -496,6 +540,7 @@ $('lib').onchange = async () => {
   unitLoading = Boolean(files.length);
   unitModules = [];
   referencePlans = [];
+  coreAssemblyRequested=false;
   $('trial').checked=false;
   $('trialOption').hidden=true;
   $('runStatus').textContent='';
@@ -508,7 +553,10 @@ $('lib').onchange = async () => {
   const results = await Promise.allSettled(files.map(readUnit));
   if (request !== unitLoad) return;
   const imported = results.flatMap(result=>result.status==='fulfilled'?[result.value]:[]);
-  const units = imported.filter(item=>!item.template&&!item.blockPlans);
+  const parts=imported.filter(item=>!item.template&&!item.blockPlans);
+  const units=parts.filter(item=>!item.core);
+  const cores=parts.filter(item=>item.core);
+  coreAssemblyRequested=cores.length>0;
   const plans = imported.flatMap(item=>item.blockPlans||[]);
   referencePlans = plans.filter(plan=>plan.referenceOnly);
   $('trialOption').hidden = !referencePlans.length;
@@ -520,17 +568,20 @@ $('lib').onchange = async () => {
   for (const item of imported) if (item.assumedMillimeters) messages.push(item.name+': 단위 미지정(mm 가정)');
   for (const [i,unit] of units.entries()) {
     if (!unit.ports.length) messages.push(unit.name+': UNIT_JOIN 접합선 없음');
-    for (const other of units.slice(i)) {
+    for (const other of cores.length?[]:units.slice(i)) {
       const module = joinUnits(unit,other);
       if (module) unitModules.push(module);
     }
   }
+  const assemblies=cores.flatMap(core=>assembleOnCore(core,units));
+  unitModules.push(...assemblies);
   unitLoading = false;
   updateBuildingDetail();
   $('unitStatus').textContent = [
-    '유닛 '+units.length+'개 · 2세대 조합 '+(unitModules.length-buildingCount)+'개 · 완성 주동 '+buildingCount+'개',
+    '유닛 '+units.length+'개 · 2세대 조합 '+(unitModules.length-buildingCount-assemblies.length)+'개 · 완성 주동 '+buildingCount+'개',
+    '코어·복도 모듈 '+cores.length+'개 · 코어 기반 조립 '+assemblies.length+'개',
     ...messages,
-    ...(referencePlans.length ? ['원본 주동 '+referencePlans.length+'개 중 원하는 평면을 확인할 수 있습니다. 외곽 미지정 주동은 실험 배치 옵션을 켜서 사용하세요.'] : []),
+    ...(referencePlans.length ? ['원본 세대 해치 '+referencePlans.reduce((sum,plan)=>sum+plan.units,0)+'개 확인 · 조립에는 유닛 전체 외곽과 코어 접합선 지정이 필요합니다.'] : []),
     ...(unitModules.length ? ['코어·복도 연결 및 피난 미검토.'] : units.length ? ['길이가 같은 UNIT_JOIN 외곽 변이 필요합니다.'] : [])
   ].join('\n');
 };
@@ -567,19 +618,90 @@ await new Promise(resolve=>setTimeout(resolve,40));
 if(!site||!limit)throw Error(siteError);
 if(unitLoading)throw Error('유닛 DXF를 읽는 중입니다.');
 const trialTemplates=$('trial').checked?referencePlans.map(referenceEnvelope):[];
-const imported=[...unitModules,...trialTemplates];
+const assemblies=unitModules.filter(item=>item.assembled);
+if(coreAssemblyRequested&&!assemblies.length)throw Error('코어에 접합 가능한 유닛을 두 개 이상 찾지 못했습니다. UNIT_JOIN 길이와 위치를 확인하세요.');
+const imported=assemblies.length?assemblies:[...unitModules,...trialTemplates];
 const templates=imported.length?imported:dxfBoundaries||$('lib').files?.length?[]:mods;
 if(!templates.length)throw Error(referencePlans.length ?
-  '주동에 확정 외곽이 없습니다. 위의 ‘외곽 미지정 주동으로 실험 배치’를 체크하고 다시 실행하세요.' :
+  '주동에 확정 외곽이 없습니다. 위의 ‘기존 완성 주동 비교 실험’를 체크하고 다시 실행하세요.' :
   '배치에 사용할 유닛 DXF 또는 주동 외곽이 없습니다. 업로드 상태를 확인하세요.');
-let {h,r,f,t}=settings(),[x0,y0,x1,y1]=bounds(limit),seed=+$('seed').value>>>0;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);let c=[];let step=Math.max(5000,Math.ceil(Math.max(x1-x0,y1-y0)/45));for(let m of templates)for(let a of [0,Math.PI/2,Math.PI/4,-Math.PI/4])for(let x=x0;x<=x1;x+=step)for(let y=y0;y<=y1;y+=step){let p=transform(m.poly,x,y,a);if(covers(limit,p)&&covers(site,p))c.push({m,p,x,y,a})}let best=[],score=-1;for(let k=0;k<70;k++){let b=[],n=0;for(let j=0;j<Math.min(c.length,700)&&n<t;j++){let v=c[Math.floor(rand()*c.length)];if(!v)break;let max=Math.min(f,Math.floor((t-n)/v.m.units));for(let fl=max;fl>=1;fl--){if(b.every(w=>{let d=distance(v.p,w.p);return d>0&&d+1e-6>=Math.max(fl,w.fl)*h*r})){b.push({...v,fl});n+=fl*v.m.units;break}}}if(n>score){score=n;best=b}}placed=best;
+const {h,r,f,t}=settings();
+const [x0,y0,x1,y1]=bounds(limit);
+let seed=+$('seed').value>>>0;
+const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const step=Math.max(5000,Math.ceil(Math.max(x1-x0,y1-y0)/45));
+const angles=[0,Math.PI/2,Math.PI/4,-Math.PI/4];
+const groups=angles.map(a=>{
+  const candidates=[];
+  for(const m of templates){
+    for(let x=x0;x<=x1;x+=step) for(let y=y0;y<=y1;y+=step){
+      const p=transform(m.poly,x,y,a);
+      if(covers(limit,p)&&covers(site,p)) candidates.push({m,p,x,y,a,box:bounds(p)});
+    }
+  }
+  return candidates;
+});
+const candidateCount=groups.reduce((sum,group)=>sum+group.length,0);
+groups.push([...groups[0],...groups[1]],[...groups[2],...groups[3]]);
+const perFloor=h*r;
+const minimumFloors=[f,Math.max(1,Math.round(f*.83)),Math.max(1,Math.round(f*.67)),Math.max(1,Math.round(f*.50))];
+let best=[],score=0,quality=Infinity;
+for(let k=0;k<96;k++){
+  const c=groups[k%groups.length];
+  if(!c.length)continue;
+  const floorStart=minimumFloors[Math.floor(k/groups.length)%minimumFloors.length];
+  const b=[];
+  let nominal=0;
+  for(let j=0;j<Math.min(c.length,420)&&nominal<t+f*2;j++){
+    const v=c[Math.floor(rand()*c.length)];
+    if(v.m.units>t)continue;
+    let cap=f;
+    const updates=[];
+    for(const w of b){
+      const [x0,y0,x1,y1]=v.box;
+      const [u0,v0,u1,v1]=w.box;
+      const gap=Math.hypot(Math.max(0,x0-u1,u0-x1),Math.max(0,y0-v1,v0-y1));
+      if(gap>0&&gap>=f*perFloor)continue;
+      const d=distance(v.p,w.p);
+      const pairCap=d<=0?0:perFloor?Math.floor((d+1e-6)/perFloor):f;
+      if(pairCap<floorStart){cap=0;break}
+      cap=Math.min(cap,pairCap);
+      updates.push([w,pairCap]);
+    }
+    if(cap<floorStart)continue;
+    for(const [w,pairCap] of updates)w.cap=Math.min(w.cap,pairCap);
+    b.push({...v,cap});
+    nominal+=floorStart*v.m.units;
+  }
+  // Fixed positions give an independent floor cap for each building.
+  // Keep reachable totals and favor balanced floor counts for equal totals.
+  const options=new Map([[0,{cost:0,items:[]}]]);
+  for(const building of b){
+    for(const [count,state] of [...options]){
+      for(let fl=1;fl<=building.cap;fl++){
+        const total=count+fl*building.m.units;
+        if(total>t)break;
+        const cost=state.cost+(fl-floorStart)**2+8+(k%groups.length>=4?2:0);
+        if((options.get(total)?.cost??Infinity)>cost)options.set(total,{cost,items:[...state.items,{...building,fl}]});
+      }
+    }
+  }
+  for(const [total,state] of options){
+    if(total>score||(total===score&&state.cost<quality)){
+      score=total;
+      quality=state.cost;
+      best=state.items;
+    }
+  }
+}
+placed=best;
 draw();
-const outcome=best.length ? best.length+'개 동 · '+score+'세대 배치' :
+const outcome=best.length ? best.length+'개 동 · '+score+' / '+t+'세대'+(score===t?' · 목표 달성':' · '+(t-score)+'세대 부족') :
   '배치 결과 0개. 건축한계선과 주동 크기, 층수 및 목표 세대수를 확인하세요.';
 const trial=best.some(item=>item.m.referenceOnly) ?
   ' · 실험 주동은 볼록 외곽 적용. 법규 적합성 미검토.' : '';
 feedback.textContent=outcome+trial;
-report(feedback.textContent+'\n탐색 후보 '+c.length+'개 · 70회 시드 탐색.');
+report(feedback.textContent+'\n탐색 후보 '+candidateCount+'개 · 공통 배치축·층수 96회 탐색.');
 }catch(error){feedback.textContent=error.message;$('status').textContent=error.message}
 finally{button.disabled=false}
 };
