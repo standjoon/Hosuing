@@ -59,7 +59,15 @@ button:disabled{cursor:default;opacity:.55}
 #editFloors{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px 12px;margin-top:6px}
 #editFloors input{display:block;margin-top:4px}
 .editor-actions{display:flex;gap:8px}
-</style><header>공동주택 규모검토 LAB <small>v0.3.20 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+
+#planTooltip:has(.plan-edit){pointer-events:auto}
+.plan-info-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+#planTooltip .plan-edit{width:auto;margin:0;padding:4px 10px;color:white;background:#205b73;font-size:12px;font-weight:750;border-color:#205b73}
+#buildingEditor{width:min(620px,calc(100% - 24px))}
+.edit-plan{margin-top:12px;border:1px solid #dbe2e8;border-radius:7px;overflow:hidden;background:#f5f8fa}
+#editPlan{display:block;height:clamp(175px,34vh,285px);width:100%;margin:0;border:0;background:#f5f8fa;cursor:pointer}
+#editFloors label:focus-within{color:#205b73;font-weight:700}
+</style><header>공동주택 규모검토 LAB <small>v0.3.21 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -72,7 +80,7 @@ button:disabled{cursor:default;opacity:.55}
 <option value="">배치 목표를 선택하세요</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
 <div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25"></div>
 <label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
-<label><input id="preferStep" type="checkbox" style="width:auto"> 목표 미달이어도 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" role="status" hidden></div><div class="plan-panel">
+<label><input id="preferStep" type="checkbox" style="width:auto"> 목표 미달이어도 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
 <canvas id="canvas" aria-label="주동 배치도"></canvas>
 <div class="summary-panel">
 <table class="summary-table" aria-describedby="outdoorNote">
@@ -102,6 +110,7 @@ button:disabled{cursor:default;opacity:.55}
 <dialog id="buildingEditor" aria-labelledby="editBuildingTitle">
 <h2 id="editBuildingTitle"></h2><p id="editBuildingSummary"></p>
 <label for="editTemplate">주동 조합 / 선택 유닛 교체</label><select id="editTemplate"></select>
+<div class="edit-plan"><canvas id="editPlan" aria-label="유닛 번호가 표시된 주동 평면"></canvas></div>
 <div id="editFloors"></div><p id="editPreview" role="status"></p>
 <div class="editor-actions"><button id="closeBuildingEdit" type="button">닫기</button><button class="primary" id="applyBuildingEdit" type="button">변경 적용</button></div>
 </dialog></section></main>
@@ -1341,9 +1350,24 @@ function mapHit(point){
 }
 
 function closePlanTooltip(){$('planTooltip').hidden=true}
-function showPlanTooltip(event,lines){
+function showPlanTooltip(event,lines,edit){
   const tip=$('planTooltip');
-  tip.textContent=lines.join('\n');
+  if(edit){
+    const heading=document.createElement('div');
+    heading.className='plan-info-heading';
+    const title=document.createElement('strong');
+    title.textContent=lines[0];
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='plan-edit';
+    button.textContent='수정';
+    button.setAttribute('aria-label',lines[0]+' 수정');
+    button.onclick=edit;
+    heading.append(title,button);
+    const details=document.createElement('div');
+    details.textContent=lines.slice(1).join('\n');
+    tip.replaceChildren(heading,details);
+  }else tip.textContent=lines.join('\n');
   tip.hidden=false;
   const x=Math.max(8,Math.min(window.innerWidth-tip.offsetWidth-8,event.clientX+12));
   const upper=event.clientY-tip.offsetHeight-12;
@@ -1362,8 +1386,11 @@ $('canvas').onclick=event=>{
   if(hit?.label)showPlanTooltip(event,[hit.label]);
   else if(hit?.zoneNames)showPlanTooltip(event,hit.zoneNames);
   else if(hit?.building){
-    showPlanTooltip(event,describeBuilding(hit.building,hit.index,Number($('height').value)));
-    openBuildingEditor(hit.index,hit.unit);
+    showPlanTooltip(event,describeBuilding(hit.building,hit.index,Number($('height').value)),()=>{
+      if(placed[hit.index]!==hit.building)return;
+      closePlanTooltip();
+      openBuildingEditor(hit.index,hit.unit);
+    });
   }
 };
 function planHover(hit) {
@@ -1837,23 +1864,79 @@ function openBuildingEditor(index,unit) {
   $('editBuildingTitle').textContent=(index+1)+'동 상세 편집';
   $('editBuildingSummary').textContent=describeBuilding(old,index,Number($('height').value)).slice(1).join(' · ');
   $('editTemplate').onchange=renderBuildingEditRows;
-  renderBuildingEditRows();
   $('buildingEditor').showModal();
+  renderBuildingEditRows();
   if(unit>=0)$('editFloors').querySelectorAll('input')[unit]?.focus();
 }
 
 function renderBuildingEditRows() {
   const selection=editContext.options[Number($('editTemplate').value||0)];
+  const selected=Number($('editTemplate').value||0);
+  editContext.activeUnit=selected===0?editContext.unit:-1;
   $('editFloors').replaceChildren(...selection.floors.map((floor,i)=>{
     const label=document.createElement('label'),input=document.createElement('input');
     label.textContent=(i+1)+'번 유닛 · '+(selection.template.unitTypes?.[i]?(selection.template.unitVariants?.[i]??selection.template.unitTypes[i])+'타입':'타입 미지정');
     input.type='number';input.min='1';input.max=String(layoutConstraints.f);input.step='1';input.value=String(floor);
     input.oninput=previewBuildingEdit;
+    input.onfocus=()=>{
+      editContext.activeUnit=i;
+      drawEditorPlan();
+    };
     label.append(input);
     return label;
   }));
+  drawEditorPlan();
   previewBuildingEdit();
 }
+
+function drawEditorPlan() {
+  if(!editContext||!$('buildingEditor').open)return;
+  const {old,options,activeUnit}=editContext;
+  const m=options[Number($('editTemplate').value||0)].template;
+  const canvas=$('editPlan'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+  if(!w||!h)return;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const rotated=poly=>transform(poly,0,0,old.a);
+  const [x0,y0,x1,y1]=bounds(rotated(m.poly));
+  const zoom=Math.min((w-28)/(x1-x0),(h-28)/(y1-y0));
+  const screen=([x,y])=>[w/2+(x-(x0+x1)/2)*zoom,h/2-(y-(y0+y1)/2)*zoom];
+  const project=poly=>rotated(poly).map(screen);
+  function path(poly,color,closed,fill,width=1){
+    const points=project(poly);
+    if(!points.length)return;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for(const point of points.slice(1))ctx.lineTo(...point);
+    if(closed)ctx.closePath();
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  if(!m.referenceOnly)path(m.poly,'#61727e',true,'#e7edf0');
+  const units=m.hatches||[];
+  units.forEach((poly,i)=>path(poly,i===activeUnit?'#205b73':'#a99858',true,i===activeUnit?'#bbe1eb':'#f3df9a',i===activeUnit?2:1));
+  for(const item of m.geometry||[]){
+    if(item.layer!=='DAYLIGHT_WINDOW')path(item.points,'#637683',item.closed);
+  }
+  ctx.font='bold 12px system-ui';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  units.forEach((poly,i)=>{
+    const [[x,y]]=project([labelForUnit(poly)]);
+    ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);
+    ctx.fillStyle=i===activeUnit?'#205b73':'#fff';ctx.fill();
+    ctx.lineWidth=1;ctx.strokeStyle='#205b73';ctx.stroke();
+    ctx.fillStyle=i===activeUnit?'#fff':'#182735';
+    ctx.fillText(String(i+1),x,y);
+  });
+  canvas.onclick=event=>{
+    const box=canvas.getBoundingClientRect();
+    const point=[event.clientX-box.left,event.clientY-box.top];
+    const unit=units.findIndex(poly=>inside(point,project(poly)));
+    if(unit>=0)$('editFloors').querySelectorAll('input')[unit]?.focus();
+  };
+}
+if(typeof window.addEventListener==='function')window.addEventListener('resize',drawEditorPlan);
 
 function validateBuildingEdit(candidate,otherBuildings,constraints) {
   const {f,maxStep,directional,zoneRules}=constraints;
