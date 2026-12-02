@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공동주택 규모검토 LAB</title><style>
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px;font-weight:700}header small{font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0;font-weight:700}section{padding:20px;min-width:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:white;padding:14px;border-radius:7px}.stat b{display:block;font-size:24px;margin-top:5px}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#detailCanvas{height:clamp(340px,65vh,650px);margin-top:8px}#buildingDetail{margin-top:24px}#buildingSelect{max-width:420px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap}#status{white-space:pre-wrap;color:#805a20} @media(max-width:760px){main{display:block}.stats{grid-template-columns:repeat(2,1fr)}canvas{height:400px}}
-</style><header>공동주택 규모검토 LAB <small>v0.2.2 · DXF 규모검토 실험</small></header><main><aside><b>프로젝트 설정</b><label>대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label>대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label>건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p><small>개별 유닛은 UNIT_BOUNDARY·UNIT_JOIN으로 지정합니다. 완성 주동은 BUILDING_BOUNDARY와 세대별 UNIT_BOUNDARY를 사용합니다. 상세선 레이어는 CORE, STAIR, ELEVATOR, CORRIDOR, BALCONY입니다.</small></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 외곽 미지정 주동으로 실험 배치</label><small>원본 선을 모두 감싸는 볼록 외곽으로 배치를 검토합니다. 실제 주동 외곽은 별도 확인이 필요합니다.</small></div><label>목표 세대수</label><input id="target" type="number" min="1" value="364"><label>층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label>탐색 시드</label><input id="seed" type="number" value="42"><button class="primary" id="run">자동 배치 실행</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>전방향 max(H) × 배율의 보수적 거리 검토. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></aside><section><div class="stats"><div class="stat">세대수<b id="count">0</b></div><div class="stat">주거동<b id="buildings">0</b></div><div class="stat">외곽 면적 합계 (㎡)<b id="area">0</b></div><div class="stat">최소 이격 (mm)<b id="gap">—</b></div></div><canvas id="canvas"></canvas><p id="status"></p><table><thead><tr><th>동</th><th>유형</th><th>층수</th><th>세대수</th><th>필요 이격(mm)</th></tr></thead><tbody id="rows"></tbody></table><div id="buildingDetail" hidden>
+</style><header>공동주택 규모검토 LAB <small>v0.2.3 · DXF 규모검토 실험</small></header><main><aside><b>프로젝트 설정</b><label>대지 DXF (mm, 폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label>대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label>건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p><small>개별 유닛은 UNIT_BOUNDARY·UNIT_JOIN으로 지정합니다. 완성 주동은 BUILDING_BOUNDARY와 세대별 UNIT_BOUNDARY를 사용합니다. 상세선 레이어는 CORE, STAIR, ELEVATOR, CORRIDOR, BALCONY입니다.</small></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 외곽 미지정 주동으로 실험 배치</label><small>원본 선을 모두 감싸는 볼록 외곽으로 배치를 검토합니다. 실제 주동 외곽은 별도 확인이 필요합니다.</small></div><label>목표 세대수</label><input id="target" type="number" min="1" value="364"><label>층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label>탐색 시드</label><input id="seed" type="number" value="42"><button class="primary" id="run">자동 배치 실행</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button><p><small>전방향 max(H) × 배율의 보수적 거리 검토. 법정 벽면별 규칙, 용적률, 특수 배치구간은 미검토. 원본 자료는 브라우저에서만 읽습니다.</small></p></aside><section><div class="stats"><div class="stat">세대수<b id="count">0</b></div><div class="stat">주거동<b id="buildings">0</b></div><div class="stat">외곽 면적 합계 (㎡)<b id="area">0</b></div><div class="stat">최소 이격 (mm)<b id="gap">—</b></div></div><canvas id="canvas"></canvas><p id="status"></p><table><thead><tr><th>동</th><th>유형</th><th>층수</th><th>세대수</th><th>필요 이격(mm)</th></tr></thead><tbody id="rows"></tbody></table><div id="buildingDetail" hidden>
 <label for="buildingSelect">주동 상세 평면</label><select id="buildingSelect"></select>
 <canvas id="detailCanvas" aria-label="세대 외곽 면적과 주동 CAD 상세선"></canvas>
 <p id="detailNote"></p></div></section></main><script>
@@ -8,13 +8,21 @@
 
 const ARC_TOLERANCE_MM = 1;
 
-function parseDXF(text) {
+function parseDXF(text, includeBlockBoundaries = false) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
-  let section = '', entity = null, units;
+  let section = '', entity = null, block = null, units;
+  const blocks = new Map(), inserts = [];
   const boundaries = [], joins = [], details = [];
   const detailLayers = new Set(["CORE","STAIR","ELEVATOR","CORRIDOR","BALCONY"]);
   function finish() {
-    if (entity && !entity.paper) {
+    if (entity?.blockHeader) {
+      block = entity;
+      if (block.name) blocks.set(block.name.toUpperCase(),block);
+    } else if (entity && !entity.paper && section === 'BLOCKS' && block) {
+      if (entity.insert || entity.closed) block.items.push(entity);
+    } else if (entity?.insert && !entity.paper) {
+      inserts.push(entity);
+    } else if (entity && !entity.paper) {
       const layer = entity.layer.toUpperCase();
       if (entity.closed) boundaries.push(entity);
       if (entity.line && layer === 'UNIT_JOIN') joins.push(entity.line);
@@ -29,7 +37,15 @@ function parseDXF(text) {
       finish();
       if (value === 'SECTION') section = lines[i + 3]?.trim();
       if (value === 'ENDSEC') section = '';
-      if (section === 'ENTITIES' && value === 'LWPOLYLINE') {
+      if (includeBlockBoundaries && section === 'BLOCKS' && value === 'BLOCK') {
+        entity = {blockHeader:true,items:[],name:'',x:0,y:0,z:0};
+      }
+      if (value === 'ENDBLK' || value === 'ENDSEC') block = null;
+      if (includeBlockBoundaries && (section === 'ENTITIES' || block) && value === 'INSERT') {
+        entity = {insert:true,layer:'0',name:'',x:0,y:0,z:0,sx:1,sy:1,sz:1,
+          angle:0,columns:1,rows:1,normal:[0,0,1],paper:false};
+      }
+      if ((section === 'ENTITIES' || block) && value === 'LWPOLYLINE') {
         entity = {layer: '', vertices: [], closed: false, paper: false, normal: [0, 0, 1]};
       }
       if (section === 'ENTITIES' && value === 'LINE') {
@@ -43,6 +59,22 @@ function parseDXF(text) {
     if (code === 8) entity.layer = value;
     if ((code === 67 && Number(value) === 1) ||
         (code === 410 && value.toUpperCase() !== 'MODEL')) entity.paper = true;
+    if (entity.blockHeader || entity.insert) {
+      if (code === 2) entity.name = value;
+      if (code === 10) entity.x = Number(value);
+      if (code === 20) entity.y = Number(value);
+      if (code === 30) entity.z = Number(value);
+      if (entity.insert) {
+        if (code === 41) entity.sx = Number(value);
+        if (code === 42) entity.sy = Number(value);
+        if (code === 43) entity.sz = Number(value);
+        if (code === 50) entity.angle = Number(value)*Math.PI/180;
+        if (code === 70) entity.columns = Number(value);
+        if (code === 71) entity.rows = Number(value);
+        if (code === 210 || code === 220 || code === 230) entity.normal[(code-210)/10] = Number(value);
+      }
+      continue;
+    }
     if (entity.line) {
       if ([10, 20, 30].includes(code)) entity.line[0][code / 10 - 1] = Number(value);
       if ([11, 21, 31].includes(code)) entity.line[1][(code - 1) / 10 - 1] = Number(value);
@@ -62,6 +94,43 @@ function parseDXF(text) {
   if (units !== undefined && units !== 0 && units !== 4) {
     throw Error('DXF 도면 단위가 mm가 아닙니다. mm 도면을 선택하세요.');
   }
+  function expand(insert, parent, inheritedLayer, ancestry) {
+    const name = insert.name.toUpperCase();
+    const definition = blocks.get(name);
+    if (!definition || ancestry.includes(name)) return;
+    const {x,y,z,sx,sy,sz,angle,normal,columns,rows} = insert;
+    if (columns!==1 || rows!==1 || normal[0]!==0 || normal[1]!==0 || normal[2]!==1 ||
+        ![x,y,z,sx,sy,sz,angle].every(Number.isFinite) || sx===0 || sy===0) return;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const layer=insert.layer==='0'?inheritedLayer:insert.layer;
+    const local=([u,v,w])=>{
+      const a=(u-definition.x)*sx,b=(v-definition.y)*sy;
+      return parent([x+a*cos-b*sin,y+a*sin+b*cos,z+(w-definition.z)*sz]);
+    };
+    const origin=local([0,0,0]), axisX=local([1,0,0]), axisY=local([0,1,0]);
+    const ax=axisX[0]-origin[0],ay=axisX[1]-origin[1];
+    const bx=axisY[0]-origin[0],by=axisY[1]-origin[1];
+    const lengthX=Math.hypot(ax,ay),lengthY=Math.hypot(bx,by);
+    const preservesArcs=Math.abs(lengthX-lengthY)<=1e-7*Math.max(lengthX,lengthY) &&
+      Math.abs(ax*bx+ay*by)<=1e-7*lengthX*lengthY;
+    const sign=Math.sign(ax*by-ay*bx);
+    for (const item of definition.items) {
+      if (item.insert) {
+        expand(item,local,layer,[...ancestry,name]);
+        continue;
+      }
+      if (item.normal[0]!==0 || item.normal[1]!==0 || item.normal[2]!==1 ||
+          (!preservesArcs && item.vertices.some(vertex=>vertex.bulge))) continue;
+      const elevation=item.elevation??0;
+      boundaries.push({...item,layer:item.layer==='0'?layer:item.layer,fromBlock:true,
+        elevation:local([0,0,elevation])[2],
+        vertices:item.vertices.map(vertex=>{
+          const [x,y]=local([vertex.x,vertex.y,elevation]);
+          return {x,y,bulge:vertex.bulge*sign};
+        })});
+    }
+  }
+  for (const insert of inserts) expand(insert,point=>point,'0',[]);
   return {boundaries, joins, details, assumedMillimeters: units !== 4};
 }
 
@@ -140,7 +209,7 @@ $('load').onclick = async () => {
       catch { text = new TextDecoder('euc-kr').decode(data); }
     } else text = await file.text();
     if (request !== siteLoad) return;
-    const {boundaries, assumedMillimeters} = parseDXF(text);
+    const {boundaries, assumedMillimeters} = parseDXF(text,true);
     const counts = new Map();
     for (const {layer} of boundaries) counts.set(layer,(counts.get(layer)||0)+1);
     $('boundaryLayers').replaceChildren(...[...counts].map(([layer,count])=>{
@@ -172,7 +241,8 @@ $('load').onclick = async () => {
     dxfBoundaries = [siteBoundary, limitBoundary];
     siteError = '';
     $('runStatus').textContent = '';
-    $('boundaryStatus').textContent = '대지 적용 완료 · '+siteBoundary.layer+' / '+limitBoundary.layer;
+    $('boundaryStatus').textContent = '대지 적용 완료 · '+siteBoundary.layer+' / '+limitBoundary.layer+
+      (siteBoundary.fromBlock || limitBoundary.fromBlock ? ' · 블록 내부 경계 변환 완료' : '');
     source = file.name + ' · 원본 대지 경계 적용' +
       (assumedMillimeters ? ' · 단위 미지정(mm 가정)' : '');
     draw();
