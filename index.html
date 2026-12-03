@@ -110,7 +110,13 @@ button:disabled{cursor:default;opacity:.55}
 header,h1,h2,h3,h4,h5,h6,caption,#solarPanel summary{font-family:NanumSquareExtraBold,system-ui,sans-serif;font-weight:400}
 th,strong,b{font-weight:400}
 input::file-selector-button{font:inherit}
-</style><header>공동주택 규모검토 LAB <small>v0.3.39 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.40 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+<label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
+<p id="projectLocationStatus" role="status"></p>
+<div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
+<details><summary>브이월드 연결</summary><label for="vworldKey">브라우저용 인증키</label><input id="vworldKey" type="password" autocomplete="off" spellcheck="false"><button type="button" id="loadProjectContext" disabled>주변 3D 불러오기</button></details>
+<p id="projectContextStatus" role="status"></p>
+</section><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -1043,28 +1049,34 @@ function extractRegulationCandidates(text,file,location) {
   return found;
 }
 
+async function readPdfPages(file,visit){
+  const root='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const pdfjs=await import(root+'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc=root+'pdf.worker.min.mjs';
+  const assets='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+  const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,
+    cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/'});
+  let chars=0;
+  try{
+    const pdf=await task.promise;
+    for(let i=1;i<=pdf.numPages;i++){
+      const page=await pdf.getPage(i);
+      const {items}=await page.getTextContent();
+      const text=items.map(item=>item.str===undefined?'':item.str+(item.hasEOL?'\n':' ')).join('');
+      chars+=text.trim().length;
+      const keepReading=visit(text,i);
+      page.cleanup();
+      if(keepReading===false)break;
+    }
+    return {chars,pages:pdf.numPages};
+  }finally{await task.destroy()}
+}
+
 async function readRegulationFile(file) {
   const name=file.name, results=[];
   if(/\.pdf$/i.test(name)){
-    const root='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-    const pdfjs=await import(root+'pdf.min.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc=root+'pdf.worker.min.mjs';
-    const assets='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
-    const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,
-      cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/'});
-    let chars=0;
-    try{
-      const pdf=await task.promise;
-      for(let i=1;i<=pdf.numPages;i++){
-        const page=await pdf.getPage(i);
-        const {items}=await page.getTextContent();
-        const text=items.map(item=>item.str===undefined?'':item.str+(item.hasEOL?'\n':' ')).join('');
-        chars+=text.trim().length;
-        results.push(...extractRegulationCandidates(text,name,'PDF '+i+'쪽'));
-        page.cleanup();
-      }
-      return {results,note:chars?name+' · '+pdf.numPages+'쪽 읽음':name+' · 추출 가능한 텍스트 없음. OCR 텍스트 파일 필요'};
-    }finally{await task.destroy()}
+    const {chars,pages}=await readPdfPages(file,(text,i)=>results.push(...extractRegulationCandidates(text,name,'PDF '+i+'쪽')));
+    return {results,note:chars?name+' · '+pages+'쪽 읽음':name+' · 추출 가능한 텍스트 없음. OCR 텍스트 파일 필요'};
   }
   if(!/\.(txt|md)$/i.test(name))throw Error('PDF, TXT, MD 파일을 사용하세요.');
   const bytes=await file.arrayBuffer();
@@ -2434,6 +2446,180 @@ $('applyBuildingEdit').onclick=()=>{
 $('closeBuildingEdit').onclick=()=>$('buildingEditor').close();
 $('buildingEditor').onclose=()=>{editContext=null};
 
+let guideVersion=0,contextVersion=0,projectLocations=[],projectContext=null;
+const contextRadius=500;
+
+function projectAddresses(text){
+  const addresses=parseProjectAddresses(text);
+  return addresses.length?addresses:parseProjectAddresses(text.replace(/(?<=[가-힣]) (?=[가-힣])/g,''));
+}
+
+function parseProjectAddresses(text){
+  const normalized=text.normalize('NFKC').replace(/[–−]/g,'-').replace(/\s+/g,' ');
+  const label=/(?:사\s*업(?:\s*대\s*상\s*지)?|대\s*지|대\s*상\s*지)?\s*위\s*치\s*[:：]/g;
+  const parcel=/(?:서울특별시|[가-힣]+(?:광역시|특별자치시|특별자치도|도|시|군|구))\s+(?:[가-힣0-9]+\s+){0,5}[가-힣0-9]+[동리읍면가]\s+(산\s*)?(\d{1,5})(?:\s*-\s*(\d{1,5}))?(?=\s|번지|일원|$)/;
+  return [...normalized.matchAll(label)].flatMap(match=>{
+    const before=normalized.slice(Math.max(0,match.index-32),match.index);
+    if(/(?:접수처|제출처|발주처|설명회|문의처|사무소)\s*$/.test(before))return [];
+    const line=normalized.slice(match.index+match[0].length,match.index+match[0].length+125);
+    const address=line.match(parcel)?.[0];
+    return address?[address.replace(/\s*-\s*/g,'-').replace(/산\s+/g,'산')]:[];
+  });
+}
+
+function selectedProjectLocation(){
+  return projectLocations[$('projectAddress').selectedIndex];
+}
+
+function updateProjectLocation(){
+  const record=selectedProjectLocation();
+  $('loadProjectContext').disabled=!record||!$('vworldKey').value.trim();
+  if(record)$('projectLocationStatus').textContent=record.address+' · '+record.page+'쪽';
+}
+
+$('projectPdf').onchange=async()=>{
+  const version=++guideVersion;
+  ++contextVersion;
+  const file=$('projectPdf').files[0],status=$('projectLocationStatus'),select=$('projectAddress');
+  projectLocations=[];
+  projectContext=null;
+  select.replaceChildren();
+  $('projectCandidates').hidden=true;
+  $('projectContextStatus').textContent='';
+  updateProjectLocation();
+  refreshModel();
+  if(!file){status.textContent='';return;}
+  status.textContent='PDF에서 사업 위치를 읽는 중입니다.';
+  try{
+    const found=new Map();
+    const {chars}=await readPdfPages(file,(text,page)=>{
+      if(version!==guideVersion)return false;
+      for(const address of projectAddresses(text)){
+        if(!found.has(address))found.set(address,{address,page});
+      }
+    });
+    if(version!==guideVersion)return;
+    projectLocations=[...found.values()];
+    if(!projectLocations.length){
+      status.textContent=chars?'사업 위치 항목에서 지번을 찾지 못했습니다.':'문자 추출이 가능한 PDF가 필요합니다.';
+      return;
+    }
+    select.replaceChildren(...projectLocations.map(({address,page},i)=>new Option(address+' · '+page+'쪽',i)));
+    $('projectCandidates').hidden=projectLocations.length===1;
+    if(projectLocations.length>1)select.selectedIndex=-1;
+    status.textContent='사업 위치 후보를 선택하세요.';
+    updateProjectLocation();
+    if(selectedProjectLocation()&&$('vworldKey').value.trim())void loadProjectContext();
+  }catch{
+    if(version===guideVersion)status.textContent='지침서 PDF를 읽지 못했습니다.';
+  }
+};
+
+$('projectAddress').onchange=()=>{
+  ++contextVersion;
+  projectContext=null;
+  $('projectContextStatus').textContent='';
+  updateProjectLocation();
+  refreshModel();
+  if(!$('loadProjectContext').disabled)void loadProjectContext();
+};
+$('vworldKey').oninput=()=>{
+  ++contextVersion;
+  $('projectContextStatus').textContent='';
+  updateProjectLocation();
+};
+$('loadProjectContext').onclick=loadProjectContext;
+
+function vworldRequest(key,params){
+  const id='vworld_'+crypto.randomUUID().replaceAll('-','');
+  const query=new URLSearchParams({...params,key,domain:location.origin,version:'2.0',format:'json',callback:id});
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    const timeout=setTimeout(()=>finish(),12000);
+    function finish(data){
+      clearTimeout(timeout);
+      script.remove();
+      delete window[id];
+      if(data?.response)resolve(data.response);
+      else reject(Error('브이월드 응답을 받지 못했습니다. 인증키와 등록 도메인을 확인하세요.'));
+    }
+    window[id]=finish;
+    script.onerror=()=>finish();
+    script.onload=()=>{if(window[id])finish();};
+    script.src='https://api.vworld.kr/req/'+params.service+'?'+query;
+    document.head.append(script);
+  });
+}
+
+function contextBuildings(features,longitude,latitude){
+  const metres=Math.PI*6378137/180,east=metres*Math.cos(latitude*Math.PI/180);
+  return features.flatMap(feature=>{
+    const {geometry,properties={}}=feature;
+    const rings=geometry?.type==='Polygon'?[geometry.coordinates]:geometry?.type==='MultiPolygon'?geometry.coordinates:[];
+    const height=Number(properties.height??properties.bd_hgt);
+    const floors=Number(properties.grnd_flr??properties.grnd_flr_cnt);
+    const measured=height>0&&height<=400;
+    const size=measured?height:floors>0&&floors<=100?floors*3:6;
+    return rings.flatMap(([outer,...holes])=>{
+      if(!Array.isArray(outer))return [];
+      const project=ring=>{
+        const local=ring.map(([x,y])=>[(x-longitude)*east,(y-latitude)*metres]);
+        if(local.length>1&&local[0][0]===local.at(-1)[0]&&local[0][1]===local.at(-1)[1])local.pop();
+        return local;
+      };
+      const polygon=project(outer);
+      if(polygon.length<3||polygon.some(p=>!p.every(Number.isFinite))||area(polygon)<.1)return [];
+      if(!inside([0,0],polygon)&&edges(polygon).every(([a,b])=>pd([0,0],a,b)>contextRadius))return [];
+      return [{polygon,holes:holes.map(project).filter(r=>r.length>=3&&r.every(p=>p.every(Number.isFinite))),height:size,estimated:!measured}];
+    });
+  });
+}
+
+async function loadProjectContext(){
+  const record=selectedProjectLocation(),key=$('vworldKey').value.trim(),status=$('projectContextStatus');
+  if(!record||!key)return;
+  const version=++contextVersion;
+  $('loadProjectContext').disabled=true;
+  status.textContent='위치 좌표를 조회하는 중입니다.';
+  try{
+    const geocode=await vworldRequest(key,{service:'address',request:'getcoord',type:'parcel',crs:'EPSG:4326',address:record.address,refine:'false',simple:'true'});
+    if(version!==contextVersion)return;
+    const point=geocode.result?.point;
+    const longitude=Number(point?.x),latitude=Number(point?.y);
+    if(geocode.status!=='OK'||!(longitude>=124&&longitude<=132&&latitude>=32&&latitude<=39))
+      throw Error('지번 좌표를 확인하지 못했습니다. 인증키와 브이월드 등록 도메인을 확인하세요.');
+    projectContext={longitude,latitude,buildings:[]};
+    refreshModel();
+    const metres=Math.PI*6378137/180;
+    const dy=contextRadius/metres,dx=dy/Math.cos(latitude*Math.PI/180);
+    const geomFilter='BOX('+[longitude-dx,latitude-dy,longitude+dx,latitude+dy].join(',')+')';
+    status.textContent='위치 확인 · 반경 500m 건물을 조회하는 중입니다.';
+    const features=[];
+    let partial=false;
+    for(let page=1;page<=12;page++){
+      const data=await vworldRequest(key,{service:'data',request:'GetFeature',data:'LT_C_SPBD',geomFilter,
+        crs:'EPSG:4326',geometry:'true',attribute:'true',size:'100',page:String(page)});
+      if(version!==contextVersion)return;
+      if(data.status==='NOT_FOUND')break;
+      const items=data.result?.featureCollection?.features;
+      if(data.status!=='OK'||!Array.isArray(items))throw Error('주변 건물 데이터를 조회하지 못했습니다. 브이월드 2D 데이터 API 권한을 확인하세요.');
+      features.push(...items);
+      if(items.length<100||(Number(data.page?.total)>0&&page>=Number(data.page.total)))break;
+      partial=page===12;
+    }
+    const buildings=contextBuildings(features,longitude,latitude);
+    projectContext={longitude,latitude,buildings};
+    const coordinates=latitude.toFixed(6)+', '+longitude.toFixed(6);
+    status.textContent=coordinates+' · 브이월드 반경 500m 건물 '+buildings.length+'개 외곽'+
+      (partial?' · 일부만 조회됨':'')+(buildings.some(b=>b.estimated)?' · 추정 높이 포함':'');
+    refreshModel();
+  }catch(error){
+    if(version===contextVersion)status.textContent=error.message;
+  }finally{
+    if(version===contextVersion)updateProjectLocation();
+  }
+}
+
 let modelViewer=null,modelViewerLoad=null;
 let modelUpdate=0;
 
@@ -2461,9 +2647,10 @@ async function refreshModel() {
     if(update!==modelUpdate)return;
     host.hidden=false;
     modelViewer.show({parcel:site,buildable:limit,zones:siteZones,plaza:layoutPlaza,buildings:placed,
-      storyHeight:Number($('height').value)});
+      storyHeight:Number($('height').value),context:projectContext});
     message.textContent=placed.some(building=>building.m.referenceOnly)?
       '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
+    if(projectContext?.buildings.length)message.textContent+=' · 브이월드 주변 건물 · 평탄 지면 · 대표 지번 중심 임시 배치';
     $('showRender').disabled=false;
   }catch{
     if(update!==modelUpdate)return;
@@ -2499,7 +2686,7 @@ function readSunControls(){
   if(manual)return {azimuth:Number($('sunAzimuth').value),altitude:Number($('sunAltitude').value)};
   const date=$('sunDate').valueAsDate;
   // Representative South Korean location (Suwon), used for every site.
-  return date?solarPosition(date,minutes,37.28,127.01):null;
+  return date?solarPosition(date,minutes,projectContext?.latitude??37.28,projectContext?.longitude??127.01):null;
 }
 
 async function createModelViewer(host) {
@@ -2625,7 +2812,7 @@ async function createModelViewer(host) {
     render();
   }
 
-  function show({parcel,buildable,zones,plaza,buildings,storyHeight}){
+  function show({parcel,buildable,zones,plaza,buildings,storyHeight,context}){
     clear();
     const [x0,y0,x1,y1]=bounds(parcel);
     const cx=(x0+x1)/2,cy=(y0+y1)/2;
@@ -2655,9 +2842,11 @@ async function createModelViewer(host) {
       mesh.position.y=y;
       group.add(mesh);
     }
-    function volume(poly,bottom,top,color){
+    function volume(poly,bottom,top,color,holes=[]){
       if(top<=bottom||poly.length<3||area(poly)<1)return;
-      const geometry=new THREE.ExtrudeGeometry(shape(poly),{depth:top-bottom,bevelEnabled:false});
+      const footprint=shape(poly);
+      footprint.holes=holes.map(shape);
+      const geometry=new THREE.ExtrudeGeometry(footprint,{depth:top-bottom,bevelEnabled:false});
       const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.86}));
       mesh.rotation.x=-Math.PI/2;
       mesh.position.y=bottom;
@@ -2667,6 +2856,20 @@ async function createModelViewer(host) {
       mesh.add(edge);
       group.add(mesh);
       highest=Math.max(highest,top);
+    }
+    let shadowArea=parcel;
+    if(context?.buildings.length){
+      const localToCad=([x,y])=>[cx+x*1000,cy+y*1000];
+      const radius=contextRadius*1000;
+      shadowArea=rect(cx-radius,cy-radius,2*radius,2*radius);
+      surface(shadowArea,-.03,'#d9dfe1');
+      for(const item of context.buildings){
+        const polygon=item.polygon.map(localToCad);
+        const [a,b,c,d]=bounds(polygon);
+        if(c>=x0&&a<=x1&&d>=y0&&b<=y1&&distance(polygon,parcel)<=0)continue;
+        volume(polygon,0,item.height,'#a8b2bb',item.holes.map(ring=>ring.map(localToCad)));
+      }
+      frameSize=Math.max(frameSize,contextRadius*2);
     }
     surface(parcel,0,'#d8e1d6');
     outline(parcel,.07,'#445761');
@@ -2679,7 +2882,7 @@ async function createModelViewer(host) {
       surface(plaza.polygon,.08,'#bdcfac');
       outline(plaza.polygon,.13,'#718568');
     }
-    groundShadow=new THREE.Mesh(new THREE.ShapeGeometry(shape(parcel)),
+    groundShadow=new THREE.Mesh(new THREE.ShapeGeometry(shape(shadowArea)),
       new THREE.ShadowMaterial({opacity:.36,depthWrite:false}));
     groundShadow.rotation.x=-Math.PI/2;
     groundShadow.position.y=.14+zones.length*.012;
