@@ -72,7 +72,11 @@ button:disabled{cursor:default;opacity:.55}
 #householdDifference:empty{display:none}
 #householdDifference.shortfall{color:#b4232f}
 #householdDifference.surplus{color:#1759a7}
-</style><header>공동주택 규모검토 LAB <small>v0.3.24 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+
+.floor-field{display:flex;align-items:center;gap:6px}
+.floor-field input{min-width:0;flex:1}
+.floor-unit{flex:none;margin-top:4px;color:#526372}
+</style><header>공동주택 규모검토 LAB <small>v0.3.25 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -1137,6 +1141,22 @@ function plazaSector(building,plaza) {
   return 1<<(Math.abs(dx)>=Math.abs(dy)?(dx>=0?0:1):(dy>=0?2:3));
 }
 
+function templateAxis(template){
+  const outlines=template.hatches?.length?template.hatches:[template.poly];
+  const directions=outlines.flatMap(poly=>edges(poly).map(([a,b])=>{
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    return {angle,length};
+  })).filter(edge=>edge.length>0);
+  let best=0,axis=0;
+  for(const edge of directions){
+    const weight=directions.reduce((sum,other)=>Math.abs(Math.sin(other.angle-edge.angle))<=.005?
+      sum+other.length**2:sum,0);
+    if(weight>best){best=weight;axis=edge.angle;}
+  }
+  return ((axis%Math.PI)+Math.PI)%Math.PI;
+}
+
 const exploredLayouts=new Set();
 let altNumber=0;
 const layoutKey=items=>JSON.stringify(items.map(v=>v.poseKey).sort());
@@ -1202,9 +1222,11 @@ for(const m of templates){
  const rays=windowRays({m,x:0,y:0,a:0});
  const issue=internalSouthIssue(m,rays);
  if(issue){rejected[issue]++;continue;}
- const valid=angles.filter(a=>southOK(rays,a,southSettings));
- if(!valid.length){rejected.angle++;continue;}
- validRotations.set(m,new Set(valid));
+ const localAxis=templateAxis(m);
+ const valid=new Map(angles.map((axis,i)=>[i,axis-localAxis])
+   .filter(([,angle])=>southOK(rays,angle,southSettings)));
+ if(!valid.size){rejected.angle++;continue;}
+ validRotations.set(m,valid);
 }
 templates=templates.filter(m=>validRotations.has(m));
 const rejectionText=' · 제외 주동: 방향 미확인 '+rejected.unknown+' / 내부 간섭 '+rejected.blocked+' / 남향 불가 '+rejected.angle;
@@ -1222,10 +1244,11 @@ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const step=Math.max(5000,Math.ceil(Math.max(x1-x0,y1-y0)/45));
 
 for(const template of templates)template.footprintArea=area(template.poly);
-function candidateGroup(a,offset=0){
+function candidateGroup(axisIndex,offset=0){
   const candidates=[];
   for(const m of templates){
-    const rotations=validRotations.get(m).has(a)?[a]:[];
+    const rotation=validRotations.get(m).get(axisIndex);
+    const rotations=rotation===undefined?[]:[rotation];
     for(const angle of rotations) for(let x=x0+offset;x<=x1;x+=step) for(let y=y0+offset;y<=y1;y+=step){
       const p=transform(m.poly,x,y,angle);
       if(!covers(limit,p)||!covers(site,p)||(plaza&&distance(p,plaza.polygon)<=0))continue;
@@ -1234,15 +1257,15 @@ function candidateGroup(a,offset=0){
         if(zone.cap<zoneCap&&distance(p,zone.polygon)<=0)zoneCap=zone.cap;
       }
       if(!zoneCap)continue;
-      const candidate={m,p,x,y,a:angle,box:bounds(p),zoneCap,poseKey:JSON.stringify([m.name,x,y,angle])};
+      const candidate={m,p,x,y,a:angle,axis:axisIndex%(angles.length/2),box:bounds(p),zoneCap,poseKey:JSON.stringify([m.name,x,y,angle])};
       candidate.rays=windowRays(candidate);
       candidates.push(candidate);
     }
   }
   return candidates;
 }
-const groups=angles.map(a=>candidateGroup(a));
-const shifted=angles.map(a=>candidateGroup(a,step/2));
+const groups=angles.map((_,i)=>candidateGroup(i));
+const shifted=angles.map((_,i)=>candidateGroup(i,step/2));
 
 const perFloor=h*r;
 const minimumFloors=[f,Math.max(1,Math.round(f*.83)),Math.max(1,Math.round(f*.67)),Math.max(1,Math.round(f*.50))];
@@ -1276,7 +1299,10 @@ function profilesFor(building,floorStart){
 }
 function rank(state){
   const occupied=[1,2,4,8].filter(mask=>state.sectors&mask).length;
-  return [errorOf(state.count),state.count>t?1:0,preferStep&&!state.stepped?1:0,
+  const inRange=state.count>=lower&&state.count<=upper;
+  const mixed=state.axis===-1?1:0;
+  return [inRange?0:1,inRange?mixed:errorOf(state.count),inRange?errorOf(state.count):mixed,
+    state.count>t?1:0,preferStep&&!state.stepped?1:0,
     goal==='fewest'?state.items.length:goal==='plaza'?-occupied:0,state.cost];
 }
 function better(a,b){
@@ -1330,8 +1356,8 @@ for(let k=0;k<attempts;k++){
     tryAdd(v);
   }
   if(fixed&&b.length<fixed)continue;
-  if(best.length&&capacity<Math.min(score,t)&&score<=t)continue;
-  const options=new Map([['0:0:0',{count:0,sectors:0,cost:0,items:[],stepped:false}]]);
+  if(best.length&&capacity<lower&&capacity<Math.min(score,t)&&score<=t)continue;
+  const options=new Map([['0:0:0',{count:0,sectors:0,cost:0,items:[],stepped:false,axis:null}]]);
   for(const building of b){
     const sector=plaza?plazaSector(building,plaza):0;
     const plazaCost=plaza?distanceToPlaza(building,plaza):0;
@@ -1341,8 +1367,9 @@ for(let k=0;k<attempts;k++){
         const total=state.count+profile.households;
         if(total>upper)continue;
         const sectors=state.sectors|sector,stepped=state.stepped||profile.stepped;
-        const key=total+':'+sectors+':'+Number(stepped)+(fixed?':'+(state.items.length+1):'');
-        const candidate={count:total,sectors,stepped,cost:state.cost+plazaCost+profile.cost+8,items:[...state.items,{...building,...profile}]};
+        const axis=state.axis===null||state.axis===building.axis?building.axis:-1;
+        const key=total+':'+sectors+':'+Number(stepped)+':'+Number(axis===-1)+(fixed?':'+(state.items.length+1):'');
+        const candidate={count:total,sectors,stepped,axis,cost:state.cost+plazaCost+profile.cost+8,items:[...state.items,{...building,...profile}]};
         const previous=options.get(key);
         if(!previous||better(rank(candidate),rank(previous)))options.set(key,candidate);
       }
@@ -1356,7 +1383,7 @@ for(let k=0;k<attempts;k++){
   }
   completed++;
   // Once an exact solution exists, retain it and spend a limited extra budget on quality.
-  if(score===t&&k>=159)break;
+  if(score===t&&bestRank?.[1]===0&&k>=159)break;
 }
 // Recompute all constraints on the selected output before displaying it.
 for(let i=0;i<best.length;i++){
@@ -1389,6 +1416,7 @@ const trial=best.some(item=>item.m.referenceOnly) ?
 feedback.textContent=(best.length?'ALT '+altNumber+' · ':'')+(plaza?'중앙광장 '+plaza.size/1000+' × '+plaza.size/1000+' m':goal==='fewest'?'최소 동수':'목표 세대수 우선')+' · '+outcome+trial;
 feedback.textContent+=rejectionText;
 feedback.textContent+=' · 탐색 '+completed+'회 · 목표 범위 '+lower+'~'+upper+'세대';
+if(best.length>1)feedback.textContent+=best.every(v=>v.axis===best[0].axis)?' · 공통 배치축':' · 복수 배치축';
 if(confirmed.applied.length)feedback.textContent+=' · 확인 규칙 '+confirmed.applied.length+'개';
 if(zoneRules.length)feedback.textContent+=' · 구간 규칙 '+zoneRules.length+'개';
 report();
@@ -2098,14 +2126,21 @@ function renderBuildingEditRows() {
   editContext.activeUnit=selected===0?editContext.unit:-1;
   $('editFloors').replaceChildren(...selection.floors.map((floor,i)=>{
     const label=document.createElement('label'),input=document.createElement('input');
-    label.textContent=(i+1)+'번 유닛 · '+(selection.template.unitTypes?.[i]?(selection.template.unitVariants?.[i]??selection.template.unitTypes[i])+'타입':'타입 미지정');
+    label.textContent=(i+1)+'번 유닛 · '+(selection.template.unitTypes?.[i]?(selection.template.unitVariants?.[i]??selection.template.unitTypes[i])+'타입':'타입 미지정')+' · 층수';
     input.type='number';input.min='1';input.max=String(layoutConstraints.f);input.step='1';input.value=String(floor);
+    input.setAttribute('aria-label',(i+1)+'번 유닛 층수');
     input.oninput=previewBuildingEdit;
     input.onfocus=()=>{
       editContext.activeUnit=i;
       drawEditorPlan();
     };
-    label.append(input);
+    const field=document.createElement('span'),unit=document.createElement('span');
+    field.className='floor-field';
+    unit.className='floor-unit';
+    unit.textContent='층';
+    unit.setAttribute('aria-hidden','true');
+    field.append(input,unit);
+    label.append(field);
     return label;
   }));
   drawEditorPlan();
