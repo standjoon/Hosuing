@@ -25,6 +25,9 @@ aside{padding:16px;background:#f5f7f9}
 #planTooltip{position:fixed;z-index:8;max-width:min(260px,calc(100vw - 16px));padding:9px 12px;white-space:pre-line;pointer-events:none;background:#fff;color:#24282d;border:1px solid #454c54;border-radius:6px;line-height:1.6;box-shadow:0 3px 9px #18273522}
 #canvas.inspectable{cursor:pointer}
 #canvas.picking-plaza{cursor:crosshair}
+.plan-map{position:relative;min-width:0;overflow:hidden}
+#plazaGhost{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px dashed #39764a;background:#8abd7755;box-sizing:border-box}
+#plazaGhost.invalid{border-color:#a8202d;background:#dd5d6450}
 .plaza-actions{display:flex;gap:6px}
 #plazaStatus{display:block;margin:4px 0;color:#526372}
 #plazaStatus.invalid{color:#a8202d}
@@ -84,7 +87,7 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.30 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.31 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -98,7 +101,7 @@ button:disabled{cursor:default;opacity:.55}
 <small id="plazaStatus" role="status">자동으로 위치 찾기</small></div>
 <label for="southRange">정남 기준 허용 각도 (±°)</label><input id="southRange" type="number" min="0" max="85" value="60"><label for="buildingAngle">주동 기준축 (°)</label><input id="buildingAngle" type="number" step="any" placeholder="비워두면 자동"><small>도면 오른쪽에서 반시계방향. 60° 입력 시 모든 동이 60°·150° 축을 공유합니다.</small><small>전 세대 남향 필수 · 주채광면 미확인 후보 제외 · 동일 동 내부 차폐 검토</small><label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
 <label><input id="preferStep" type="checkbox" style="width:auto"> 동일 세대수에서 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
-<canvas id="canvas" aria-label="주동 배치도"></canvas>
+<div class="plan-map"><canvas id="canvas" aria-label="주동 배치도"></canvas><div id="plazaGhost" aria-hidden="true" hidden></div></div>
 <div class="summary-panel">
 <table class="summary-table" aria-describedby="outdoorNote">
 <caption>배치 결과 요약</caption>
@@ -1119,7 +1122,7 @@ function clearLayoutGoalResult() {
   report();
   $('runStatus').textContent='조건이 바뀌었습니다. 자동 배치를 다시 실행하세요.';
 }
-let plazaSite=null,plazaCenter=null,pickingPlaza=false;
+let plazaSite=null,plazaCenter=null,pickingPlaza=false,plazaPointer=null,plazaFrame=0;
 
 function plazaAt([x,y],size){
   return {x,y,size,polygon:rect(x-size/2,y-size/2,size,size)};
@@ -1132,10 +1135,10 @@ function plazaIssue(plaza,zoneRules) {
   return restricted?restricted.layer+' 배치 금지 구간과 겹칩니다.':'';
 }
 
-function plazaPreview(){
+function plazaPreview(center=plazaCenter){
   const size=Number($('plazaSize').value)*1000;
-  if(!plazaCenter||!Number.isFinite(size)||size<1000)return null;
-  const plaza=plazaAt(plazaCenter,size);
+  if(!center||!Number.isFinite(size)||size<1000)return null;
+  const plaza=plazaAt(center,size);
   let issue;
   try{
     const {h,f,r}=settings();
@@ -1154,15 +1157,31 @@ function updatePlazaControls(){
   const active=$('layoutGoal').value==='plaza'&&site&&limit;
   const pick=$('pickPlaza'),reset=$('resetPlaza'),status=$('plazaStatus');
   pick.disabled=!active||busy;
-  pick.textContent=pickingPlaza?'위치 지정 취소':plazaCenter?'광장 위치 변경':'광장 위치 지정';
+  pick.textContent=pickingPlaza?'위치 지정 완료':plazaCenter?'광장 위치 변경':'광장 위치 지정';
   pick.setAttribute('aria-pressed',String(pickingPlaza));
   reset.hidden=!plazaCenter;
   reset.disabled=busy;
   $('canvas').classList.toggle('picking-plaza',Boolean(active&&pickingPlaza&&!busy));
   const preview=active?plazaPreview():null;
-  status.textContent=!active?'대지를 먼저 적용하세요.':pickingPlaza?'배치도에서 광장의 중심을 클릭하세요.':
-    preview?.issue||(plazaCenter?(preview?'광장 위치 지정 완료':'광장 한 변을 1m 이상 입력하세요.'):'자동으로 위치 찾기');
-  status.classList.toggle('invalid',Boolean(preview?.issue&&!pickingPlaza));
+  const ghost=$('plazaGhost');
+  if(!active||!pickingPlaza||busy)plazaPointer=null;
+  const moving=plazaPointer?plazaPreview(plazaPointer):null;
+  ghost.hidden=!moving;
+  if(moving){
+    const side=moving.size*scale;
+    ghost.style.width=ghost.style.height=side+'px';
+    ghost.style.left=(moving.x*scale+offset[0])+'px';
+    ghost.style.top=(offset[1]-moving.y*scale)+'px';
+    ghost.classList.toggle('invalid',Boolean(moving.issue));
+  }
+  const issue=moving?.issue||(moving?'':preview?.issue);
+  const message=!active?'대지를 먼저 적용하세요.':issue||
+    (pickingPlaza?(plazaCenter?'다시 클릭해 이동하거나 위치 지정을 완료하세요.':'배치도에서 광장 윤곽을 확인하고 클릭하세요.'):
+      plazaCenter?'광장 위치 지정 완료':'자동으로 위치 찾기');
+  const text=active&&(plazaCenter||pickingPlaza)&&!preview&&!moving&&
+    !(Number($('plazaSize').value)>=1)?'광장 한 변을 1m 이상 입력하세요.':message;
+  if(status.textContent!==text)status.textContent=text;
+  status.classList.toggle('invalid',Boolean(issue));
   return preview;
 }
 
@@ -1618,7 +1637,7 @@ $('canvas').onclick=event=>{
   const point=planPoint(event);
   if(pickingPlaza&&!$('run').disabled){
     plazaCenter=point;
-    pickingPlaza=false;
+    plazaPointer=null;
     clearLayoutGoalResult();
     return;
   }
@@ -1643,9 +1662,19 @@ function planHover(hit) {
   draw(true);
 }
 $('canvas').onpointermove=event=>{
-  if(!pickingPlaza&&site&&limit&&scale)planHover(mapHit(planPoint(event)));
+  if(!site||!limit||!scale)return;
+  if(!pickingPlaza){planHover(mapHit(planPoint(event)));return;}
+  if(event.pointerType==='touch')return;
+  plazaPointer=planPoint(event);
+  if(!plazaFrame)plazaFrame=requestAnimationFrame(()=>{
+    plazaFrame=0;
+    updatePlazaControls();
+  });
 };
-$('canvas').onpointerleave=()=>planHover(null);
+$('canvas').onpointerleave=()=>{
+  if(pickingPlaza){plazaPointer=null;updatePlazaControls();}
+  else planHover(null);
+};
 if(typeof window.addEventListener==='function'){
   window.addEventListener('scroll',closePlanTooltip,{passive:true,capture:true});
   window.addEventListener('keydown',event=>{if(event.key==='Escape'){
@@ -1953,12 +1982,12 @@ if(preserveTooltip!==true){
   closePlanTooltip();
 }
 $('daylightStatus').textContent='';
-const plazaDraft=updatePlazaControls();
-if(!site||!limit)return;let [x0,y0,x1,y1]=bounds(site);scale=Math.min((w-50)/(x1-x0),(h-50)/(y1-y0));offset=[(w-(x1-x0)*scale)/2-x0*scale,(h+(y1-y0)*scale)/2+y0*scale];const xy=p=>[p[0]*scale+offset[0],offset[1]-p[1]*scale];function shape(p,fill,stroke,dash=[]){ctx.beginPath();p.forEach((v,i)=>{let [x,y]=xy(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=stroke;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}function detailLine(points, closed, color='#52616c'){ctx.beginPath();points.forEach((p,i)=>{let [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(closed)ctx.closePath();ctx.strokeStyle=color;ctx.stroke()}shape(site,'#f2f4f5','#5c6d77');shape(limit,'#eaf2f4','#317c9b',[6,4]);for(const zone of siteZones){
+if(!site||!limit){updatePlazaControls();return;}let [x0,y0,x1,y1]=bounds(site);scale=Math.min((w-50)/(x1-x0),(h-50)/(y1-y0));offset=[(w-(x1-x0)*scale)/2-x0*scale,(h+(y1-y0)*scale)/2+y0*scale];const xy=p=>[p[0]*scale+offset[0],offset[1]-p[1]*scale];function shape(p,fill,stroke,dash=[]){ctx.beginPath();p.forEach((v,i)=>{let [x,y]=xy(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=stroke;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}function detailLine(points, closed, color='#52616c'){ctx.beginPath();points.forEach((p,i)=>{let [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(closed)ctx.closePath();ctx.strokeStyle=color;ctx.stroke()}shape(site,'#f2f4f5','#5c6d77');shape(limit,'#eaf2f4','#317c9b',[6,4]);for(const zone of siteZones){
 ctx.save();ctx.globalAlpha=.14;shape(zone.polygon,zone.color,zone.color);ctx.restore();
 drawZonePattern(ctx,zone,xy,scale);
 shape(zone.polygon,null,zone.color);
 }
+const plazaDraft=updatePlazaControls();
 const shownPlaza=layoutPlaza||plazaDraft;
 if(shownPlaza){
   const invalid=!layoutPlaza&&shownPlaza.issue;
@@ -1967,7 +1996,7 @@ if(shownPlaza){
   ctx.fillStyle=invalid?'#961c28':'#35573d';
   ctx.font='bold 12px system-ui';
   ctx.textAlign='center';
-  ctx.fillText(layoutPlaza?'중앙광장':'중앙광장 미리보기',x,y);
+  ctx.fillText(layoutPlaza?'중앙광장':'지정한 광장',x,y);
 }
 placed.forEach((v,i)=>{
 if(!v.m.referenceOnly)shape(v.p,'#d7bd71','#77632d');
