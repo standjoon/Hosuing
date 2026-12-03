@@ -116,7 +116,7 @@ input::file-selector-button{font:inherit}
 .region-actions{display:flex;align-items:center;gap:5px}
 .region-actions[hidden]{display:none}
 #regionPage{white-space:nowrap;font-size:11px}
-</style><header>공동주택 규모검토 LAB <small>v0.3.42 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.43 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -165,6 +165,8 @@ input::file-selector-button{font:inherit}
 <div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><label class="render-switch"><input id="showRender" type="checkbox" role="switch" aria-label="렌더링" disabled><span class="render-track" id="renderLabel" aria-hidden="true">렌더 OFF</span></label></div></div>
 <p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
 <p id="modelMessage" role="status"></p>
+<p id="urbanStatus" class="model-hint" role="status"></p>
+<p id="urbanAttribution" class="model-hint" hidden><a id="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <a id="terrainCredit" href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">표고 © Open-Meteo · Copernicus DEM GLO-90</a></p>
 <small id="renderStatus" role="status" hidden></small>
 <div id="modelViewport" hidden>
 <details id="solarPanel" open hidden>
@@ -745,7 +747,7 @@ async function loadSiteReview(){
     const parcelCandidates=paths.filter(p=>p.closed&&p.area>0);
     parcelCandidates.sort((a,b)=>Number(siteName(b.layer))-Number(siteName(a.layer))||b.area-a.area||a.id-b.id);
     if(!parcelCandidates.length)throw Error('닫힌 대지경계 후보를 찾지 못했습니다.');
-    const review={file,paths,parcelCandidates,assumedMillimeters};
+    const review={file,paths,parcelCandidates,assumedMillimeters,survey:readDxfSurvey(text)};
     siteReview=review;
     const preferred=parcelCandidates.filter(p=>siteName(p.layer));
     if(preferred.length===1&&simpleOutline(preferred[0].points)){
@@ -2645,23 +2647,29 @@ $('projectPdf').onchange=async()=>{
   const version=++guideVersion;
   const file=$('projectPdf').files[0],status=$('projectLocationStatus'),select=$('projectAddress');
   projectLocations=[];
+  projectSurveyPoints=[];
   select.replaceChildren();
   $('projectCandidates').hidden=true;
   updateProjectLocation();
+  refreshModel();
   if(!file){status.textContent='';return;}
   status.textContent='PDF에서 사업 위치를 읽는 중입니다.';
   try{
-    const found=new Map();
+    const found=new Map(),surveyPoints=[];
     const {chars}=await readPdfPages(file,(text,page)=>{
       if(version!==guideVersion)return false;
+      surveyPoints.push(...pdfSurveyPoints(text));
       for(const address of projectAddresses(text)){
         if(!found.has(address))found.set(address,{address,page});
       }
     });
     if(version!==guideVersion)return;
     projectLocations=[...found.values()];
+    projectSurveyPoints=surveyPoints;
     if(!projectLocations.length){
-      status.textContent=chars?'사업 위치 항목에서 지번을 찾지 못했습니다.':'문자 추출이 가능한 PDF가 필요합니다.';
+      status.textContent=surveyPoints.length?'CAD·지도 기준점 '+surveyPoints.length+'개를 읽었습니다.':
+        chars?'사업 위치 항목에서 지번을 찾지 못했습니다.':'문자 추출이 가능한 PDF가 필요합니다.';
+      refreshModel();
       return;
     }
     select.replaceChildren(...projectLocations.map(({address,page},i)=>new Option(address+' · '+page+'쪽',i)));
@@ -2669,17 +2677,244 @@ $('projectPdf').onchange=async()=>{
     if(projectLocations.length>1)select.selectedIndex=-1;
     status.textContent='사업 위치 후보를 선택하세요.';
     updateProjectLocation();
+    refreshModel();
   }catch{
     if(version===guideVersion)status.textContent='지침서 PDF를 읽지 못했습니다.';
   }
 };
 
-$('projectAddress').onchange=updateProjectLocation;
+$('projectAddress').onchange=()=>{updateProjectLocation();refreshModel();};
+
+const urbanRadius=500;
+const urbanGrid=11;
+const koreanGrids={
+  5179:'+proj=tmerc +lat_0=38 +lon_0=127.5 +k=0.9996 +x_0=1000000 +y_0=2000000 +ellps=GRS80 +units=m',
+  5185:'+proj=tmerc +lat_0=38 +lon_0=125 +k=1 +x_0=200000 +y_0=600000 +ellps=GRS80 +units=m',
+  5186:'+proj=tmerc +lat_0=38 +lon_0=127 +k=1 +x_0=200000 +y_0=600000 +ellps=GRS80 +units=m',
+  5187:'+proj=tmerc +lat_0=38 +lon_0=129 +k=1 +x_0=200000 +y_0=600000 +ellps=GRS80 +units=m',
+  5188:'+proj=tmerc +lat_0=38 +lon_0=131 +k=1 +x_0=200000 +y_0=600000 +ellps=GRS80 +units=m',
+};
+let urbanContext=null,urbanSource=null,urbanController=null,projectSurveyPoints=[];
+const validKoreanPoint=([lon,lat])=>lon>=124&&lon<=132&&lat>=32&&lat<=39;
+
+function readDxfSurvey(text){
+  const lines=text.split(/\r\n|\n|\r/);
+  const records=[];
+  for(let i=0;i+1<lines.length;i+=2){
+    if(lines[i].trim()!=='0'||lines[i+1].trim()!=='GEODATA')continue;
+    const fields=new Map(),definition=[];
+    for(i+=2;i+1<lines.length&&lines[i].trim()!=='0';i+=2){
+      const code=Number(lines[i].trim()),value=lines[i+1].trim();
+      if(code===301||code===303)definition.push(value);
+      fields.set(code,value);
+    }
+    records.push({fields,definition:definition.join('')});
+    i-=2;
+  }
+  if(records.length!==1)return null;
+  const {fields,definition}=records[0],number=(code,fallback)=>Number(fields.get(code)??fallback);
+  const xml=new DOMParser().parseFromString(definition,'application/xml');
+  const epsgAliases=[...xml.getElementsByTagNameNS('*','Alias')].filter(alias=>
+    /EPSG/i.test(alias.textContent)&&alias.getAttribute('type')==='CoordinateSystem');
+  const codes=[...new Set(epsgAliases.map(alias=>alias.getAttribute('id')).filter(code=>Object.hasOwn(koreanGrids,code)))];
+  if(codes.length!==1||number(90)!==2||number(70)!==1||number(95,1)!==1||
+    number(141,1)!==1||number(294,0)!==0||number(142,0)!==0||number(96,0)!==0||number(97,0)!==0||
+    number(210,0)!==0||number(220,0)!==0||number(230,1)!==1)return null;
+  const design=[number(10),number(20)],reference=[number(11),number(21)],north=[number(12,0),number(22,1)];
+  if(![...design,...reference,...north].every(Number.isFinite)||Math.hypot(...north)<.99||Math.abs(number(40)-.001)>1e-8)return null;
+  const axes=[...xml.getElementsByTagNameNS('*','CoordinateSystemAxis')];
+  const axis=order=>axes.find(node=>node.getElementsByTagNameNS('*','AxisOrder')[0]?.textContent.trim()===String(order))
+    ?.getElementsByTagNameNS('*','AxisDirection')[0]?.textContent.trim().toLowerCase();
+  const order=[axis(1),axis(2)].join(',');
+  if(order!=='east,north'&&order!=='north,east')return null;
+  if(order==='north,east')reference.reverse();
+  return {design,reference,angle:Math.PI/2-Math.atan2(north[1],north[0]),crs:codes[0]};
+}
+
+function pdfSurveyPoints(text){
+  const pattern=/CAD\s*(?:기\s*준\s*점\s*\d*\s*[:：]?)?\s*X\s*[=:：]\s*(-?\d+(?:\.\d+)?)\s*[,;]?\s*Y\s*[=:：]\s*(-?\d+(?:\.\d+)?)\s*[,;]?\s*위\s*도\s*[=:：]\s*(\d+(?:\.\d+)?)\s*[,;]?\s*경\s*도\s*[=:：]\s*(\d+(?:\.\d+)?)/gi;
+  return [...text.normalize('NFKC').matchAll(pattern)].map(([,x,y,lat,lon])=>
+    ({cad:[Number(x),Number(y)],geo:[Number(lon),Number(lat)]})).filter(p=>validKoreanPoint(p.geo));
+}
+
+async function urbanProjection(survey,parcel){
+  const {default:proj4}=await import('https://cdn.jsdelivr.net/npm/proj4@2.15.0/+esm');
+  const grid=proj4('EPSG:4326',koreanGrids[survey?.crs??5179]);
+  let calibration=survey;
+  if(!calibration){
+    const anchors=[...new Map(projectSurveyPoints.map(point=>[point.cad.join(','),point])).values()];
+    if(anchors.length<2)return null;
+    const [a,b]=anchors,pa=grid.forward(a.geo),pb=grid.forward(b.geo);
+    const d=[(b.cad[0]-a.cad[0])/1000,(b.cad[1]-a.cad[1])/1000],g=[pb[0]-pa[0],pb[1]-pa[1]];
+    if(Math.hypot(...d)<10||Math.abs(Math.hypot(...d)-Math.hypot(...g))>Math.max(.5,Math.hypot(...d)*.005))return null;
+    calibration={design:a.cad,reference:pa,angle:Math.atan2(g[1],g[0])-Math.atan2(d[1],d[0])};
+  }
+  const {design,reference,angle}=calibration;
+  const toCad=geo=>transform([grid.forward(geo).map((n,i)=>(n-reference[i])*1000)],...design,-angle)[0];
+  const toGeo=cad=>grid.inverse(transform([cad.map((n,i)=>(n-design[i])/1000)],...reference,angle)[0]);
+  const [x0,y0,x1,y1]=bounds(parcel);
+  const center=[(x0+x1)/2,(y0+y1)/2],geo=toGeo(center);
+  if(!validKoreanPoint(geo)||(!survey&&Math.hypot(center[0]-design[0],center[1]-design[1])>1000000))return null;
+  if(projectSurveyPoints.some(point=>Math.hypot(...toCad(point.geo).map((n,i)=>n-point.cad[i]))>2000))return null;
+  const north=toCad([geo[0],geo[1]+.001]);
+  return {center,geo,toCad,toGeo,northOffset:Math.atan2(north[0]-center[0],north[1]-center[1])};
+}
+
+async function urbanJson(url,signal){
+  const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(22000)]),credentials:'omit',referrerPolicy:'strict-origin-when-cross-origin'});
+  if(!response.ok||!response.headers.get('content-type')?.includes('json'))throw Error('공간정보 API 응답 오류');
+  return response.json();
+}
+
+function loadUrbanMap([lon,lat],signal){
+  const around='(around:'+urbanRadius+','+lat.toFixed(7)+','+lon.toFixed(7)+')';
+  const query='[out:json][timeout:18];(way["building"]'+around+';relation["building"]["type"="multipolygon"]'+around+
+    ';way["highway"]'+around+';way["leisure"="park"]'+around+';relation["leisure"="park"]["type"="multipolygon"]'+around+';);out geom;';
+  return urbanJson('https://overpass.private.coffee/api/interpreter?'+new URLSearchParams({data:query}),signal).then(data=>{
+    if(!Array.isArray(data.elements)||data.remark)throw Error('Overpass 조회 실패');
+    return data.elements;
+  });
+}
+
+async function loadUrbanElevation(projection,signal){
+  const size=urbanGrid,spacing=2*urbanRadius/(size-1),points=[];
+  const [cx,cy]=projection.center;
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    points.push(projection.toGeo([cx+(i*spacing-urbanRadius)*1000,cy+(j*spacing-urbanRadius)*1000]));
+  }
+  const elevations=[];
+  for(let start=0;start<points.length;start+=100){
+    const batch=points.slice(start,start+100);
+    const params=new URLSearchParams({latitude:batch.map(p=>p[1].toFixed(6)).join(','),longitude:batch.map(p=>p[0].toFixed(6)).join(',')});
+    const data=await urbanJson('https://api.open-meteo.com/v1/elevation?'+params,signal);
+    if(data.elevation?.length!==batch.length||data.elevation.some(value=>!Number.isFinite(value)))throw Error('표고 조회 실패');
+    elevations.push(...data.elevation);
+  }
+  const datum=elevations[(elevations.length-1)/2];
+  const at=(x,y)=>{
+    const clamp=n=>Math.max(0,Math.min(size-1,n));
+    const u=clamp(((x-cx)/1000+urbanRadius)/spacing),v=clamp(((y-cy)/1000+urbanRadius)/spacing);
+    const i=Math.min(size-2,Math.floor(u)),j=Math.min(size-2,Math.floor(v));
+    const a=u-i,b=v-j,n=j*size+i;
+    return elevations[n]*(1-a)*(1-b)+elevations[n+1]*a*(1-b)+elevations[n+size]*(1-a)*b+elevations[n+size+1]*a*b-datum;
+  };
+  return {at,size,spacing};
+}
+
+function osmHeight(tags){
+  const measurement=String(tags.height??'').trim().match(/^(\d+(?:\.\d+)?)\s*(m|ft|')?$/i);
+  if(measurement){
+    const meters=Number(measurement[1])*(/^(ft|')$/i.test(measurement[2]||'') ? .3048 : 1);
+    if(meters>0&&meters<=1000)return {meters,estimated:false};
+  }
+  const levels=Number(tags['building:levels']);
+  return Number.isInteger(levels)&&levels>0&&levels<=250?{meters:levels*3,estimated:true}:null;
+}
+
+function urbanFeatures(elements,projection,parcel){
+  const polygons=[],roads=[];
+  const relationWays=new Set(elements.filter(x=>x.type==='relation').flatMap(x=>(x.members||[])
+    .filter(m=>m.type==='way'&&m.role!=='inner').map(m=>m.ref)));
+  const points=geometry=>(geometry||[]).filter(p=>Number.isFinite(p?.lon)&&Number.isFinite(p?.lat))
+    .map(p=>[p.lon,p.lat]);
+  const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+  function rings(parts){
+    const closed=[];
+    while(parts.length){
+      let path=parts.shift();
+      while(!same(path[0],path.at(-1))){
+        const index=parts.findIndex(part=>same(path.at(-1),part[0])||same(path.at(-1),part.at(-1)));
+        if(index<0)break;
+        const next=parts.splice(index,1)[0];
+        path=path.concat((same(path.at(-1),next[0])?next:next.reverse()).slice(1));
+      }
+      if(path.length>=4&&same(path[0],path.at(-1)))closed.push(path.slice(0,-1).map(projection.toCad));
+    }
+    return closed;
+  }
+  for(const item of elements){
+    const tags=item.tags||{},path=points(item.geometry);
+    if(tags.highway&&path.length>=2)roads.push(path.map(projection.toCad));
+    const building=Boolean(tags.building&&tags.building!=='no');
+    if((!building&&tags.leisure!=='park')||(item.type==='way'&&relationWays.has(item.id)))continue;
+    const members=item.members||[];
+    const outer=rings(item.type==='way'?[path]:members.filter(m=>m.role==='outer'||m.role==='').map(m=>points(m.geometry)).filter(p=>p.length>1));
+    const inner=rings(members.filter(m=>m.role==='inner').map(m=>points(m.geometry)).filter(p=>p.length>1));
+    for(const polygon of outer){
+      if(area(polygon)<1||!simpleOutline(polygon))continue;
+      const [x0,y0,x1,y1]=bounds(polygon),[a,b,c,d]=bounds(parcel);
+      if(building&&x1>=a&&x0<=c&&y1>=b&&y0<=d&&distance(polygon,parcel)===0)continue;
+      polygons.push({polygon,holes:inner.filter(h=>inside(h[0],polygon)),building,height:building?osmHeight(tags):null});
+    }
+  }
+  return {polygons,roads};
+}
+
+function updateUrbanContext(){
+  const address=selectedProjectLocation()?.address??'';
+  const key=[site,siteReview?.survey,address,projectSurveyPoints];
+  if(urbanSource?.every((v,i)=>v===key[i]))return;
+  urbanSource=key;
+  urbanController?.abort();
+  urbanContext=null;
+  const status=$('urbanStatus');
+  $('urbanAttribution').hidden=true;
+  if(!site||!dxfBoundaries){status.textContent='';return;}
+  const survey=siteReview?.survey,parcel=site;
+  if(!survey&&projectSurveyPoints.length<2){
+    status.textContent='주변 도시환경 대기 · DXF 지리참조 또는 PDF의 CAD·지도 기준점 2개가 필요합니다.';
+    return;
+  }
+  const controller=new AbortController();
+  urbanController=controller;
+  status.textContent='대지의 실제 좌표를 확인하는 중입니다.';
+  void (async()=>{
+    try{
+      const projection=await urbanProjection(survey,parcel);
+      if(controller.signal.aborted)return;
+      if(!projection)throw Error('도면 좌표계 또는 기준점이 일치하지 않습니다.');
+      let addressVerified=false;
+      if(address){
+        status.textContent='PDF의 지번과 도면 좌표를 대조하는 중입니다.';
+        const search=new URLSearchParams({q:address,format:'jsonv2',addressdetails:'1',countrycodes:'kr',limit:'3','accept-language':'ko'});
+        const matches=await urbanJson('https://nominatim.openstreetmap.org/search?'+search,controller.signal).catch(()=>[]);
+        if(controller.signal.aborted)return;
+        const number=address.match(/\d+(?:-\d+)?$/)?.[0];
+        const neighborhood=address.split(/\s+/).at(-2);
+        const exact=(Array.isArray(matches)?matches:[]).filter(match=>match.address?.house_number===number&&
+          Object.values(match.address).includes(neighborhood)&&validKoreanPoint([Number(match.lon),Number(match.lat)]));
+        if(exact.length){
+          addressVerified=exact.some(match=>Math.hypot(...projection.toCad([Number(match.lon),Number(match.lat)])
+            .map((n,i)=>n-projection.center[i]))<=urbanRadius*1000);
+          if(!addressVerified)throw Error('PDF 지번과 DXF 좌표가 500m 이상 떨어져 있습니다.');
+        }
+      }
+      status.textContent='반경 500m의 주변 지도와 표고를 불러오는 중입니다.';
+      const [map,terrain]=await Promise.allSettled([loadUrbanMap(projection.geo,controller.signal),loadUrbanElevation(projection,controller.signal)]);
+      if(controller.signal.aborted)return;
+      const features=map.status==='fulfilled'?urbanFeatures(map.value,projection,parcel):{polygons:[],roads:[]};
+      urbanContext={...projection,...features,terrain:terrain.status==='fulfilled'?terrain.value:null};
+      const buildings=features.polygons.filter(p=>p.building);
+      const unknown=buildings.filter(p=>!p.height).length,estimated=buildings.filter(p=>p.height?.estimated).length;
+      status.textContent=(map.status==='fulfilled'?'OSM 건물 '+buildings.length+'개'+(estimated?' · 층수 추정 '+estimated+'개':'')+
+        (unknown?' · 높이 미확인 '+unknown+'개는 외곽만 표시':''):'Overpass 응답 오류 · 주변 지도 미표시')+
+        (urbanContext.terrain?' · Copernicus 표고 · 대지 레벨은 CAD 기준':' · 표고 미확인, 평면 표시')+
+        (address?(addressVerified?' · PDF 지번 일치':' · PDF 지번 독립 확인 불가'):'');
+      $('urbanAttribution').hidden=map.status!=='fulfilled'&&!urbanContext.terrain&&!addressVerified;
+      $('osmCredit').hidden=map.status!=='fulfilled'&&!addressVerified;
+      $('terrainCredit').hidden=!urbanContext.terrain;
+      refreshModel();
+    }catch(error){
+      if(!controller.signal.aborted)status.textContent=error.message;
+    }
+  })();
+}
 
 let modelViewer=null,modelViewerLoad=null;
 let modelUpdate=0;
 
 async function refreshModel() {
+  updateUrbanContext();
   const update=++modelUpdate;
   const host=$('modelViewport'),message=$('modelMessage');
   $('showRender').disabled=true;
@@ -2703,7 +2938,7 @@ async function refreshModel() {
     if(update!==modelUpdate)return;
     host.hidden=false;
     modelViewer.show({parcel:site,buildable:limit,zones:siteZones,plaza:layoutPlaza,buildings:placed,
-      storyHeight:Number($('height').value)});
+      storyHeight:Number($('height').value),context:urbanContext});
     message.textContent=placed.some(building=>building.m.referenceOnly)?
       '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
     $('showRender').disabled=false;
@@ -2741,7 +2976,7 @@ function readSunControls(){
   if(manual)return {azimuth:Number($('sunAzimuth').value),altitude:Number($('sunAltitude').value)};
   const date=$('sunDate').valueAsDate;
   // Representative South Korean location (Suwon), used for every site.
-  return date?solarPosition(date,minutes,37.28,127.01):null;
+  return date?solarPosition(date,minutes,urbanContext?.geo[1]??37.28,urbanContext?.geo[0]??127.01):null;
 }
 
 async function createModelViewer(host) {
@@ -2790,7 +3025,7 @@ async function createModelViewer(host) {
         '날짜를 확인하세요.';
     }
     if(direct){
-      const yaw=THREE.MathUtils.degToRad(sun.azimuth),pitch=THREE.MathUtils.degToRad(sun.altitude);
+      const yaw=THREE.MathUtils.degToRad(sun.azimuth)+($('sunMode').value==='clock'?(urbanContext?.northOffset??0):0),pitch=THREE.MathUtils.degToRad(sun.altitude);
       const radius=Math.hypot(frameSize,highest)*3;
       light.position.set(radius*Math.cos(pitch)*Math.sin(yaw),radius*Math.sin(pitch),-radius*Math.cos(pitch)*Math.cos(yaw));
       const extent=Math.hypot(frameSize,highest)*1.25;
@@ -2867,7 +3102,7 @@ async function createModelViewer(host) {
     render();
   }
 
-  function show({parcel,buildable,zones,plaza,buildings,storyHeight}){
+  function show({parcel,buildable,zones,plaza,buildings,storyHeight,context}){
     clear();
     const [x0,y0,x1,y1]=bounds(parcel);
     const cx=(x0+x1)/2,cy=(y0+y1)/2;
@@ -2897,9 +3132,11 @@ async function createModelViewer(host) {
       mesh.position.y=y;
       group.add(mesh);
     }
-    function volume(poly,bottom,top,color){
+    function volume(poly,bottom,top,color,holes=[]){
       if(top<=bottom||poly.length<3||area(poly)<1)return;
-      const geometry=new THREE.ExtrudeGeometry(shape(poly),{depth:top-bottom,bevelEnabled:false});
+      const footprint=shape(poly);
+      footprint.holes=holes.map(shape);
+      const geometry=new THREE.ExtrudeGeometry(footprint,{depth:top-bottom,bevelEnabled:false});
       const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.86}));
       mesh.rotation.x=-Math.PI/2;
       mesh.position.y=bottom;
@@ -2909,6 +3146,77 @@ async function createModelViewer(host) {
       mesh.add(edge);
       group.add(mesh);
       highest=Math.max(highest,top);
+    }
+    if(context&&(context.terrain||context.polygons.length||context.roads.length)){
+      frameSize=Math.max(frameSize,urbanRadius*2);
+      const [originX,originY]=context.center;
+      const heightAt=(x,y)=>context.terrain?.at(x,y)??-.04;
+      const vertex=([x,y],height)=>{const [a,b]=modelPoint([x,y]);return [a,height,-b];};
+      const parcelEdges=edges(parcel);
+      const occupied=point=>point[0]>=x0&&point[0]<=x1&&point[1]>=y0&&point[1]<=y1&&inside(point,parcel);
+      function meshFromTriangles(positions,color){
+        if(!positions.length)return;
+        const geometry=new THREE.BufferGeometry();
+        geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+        geometry.computeVertexNormals();
+        const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide}));
+        mesh.receiveShadow=true;
+        group.add(mesh);
+      }
+      const size=context.terrain?.size??urbanGrid,spacing=context.terrain?.spacing??2*urbanRadius/(size-1);
+      const terrainVertices=[];
+      for(let j=0;j<size-1;j++)for(let i=0;i<size-1;i++){
+        const x=originX+(i*spacing-urbanRadius)*1000,y=originY+(j*spacing-urbanRadius)*1000,d=spacing*1000;
+        if(Math.hypot(x+d/2-originX,y+d/2-originY)>urbanRadius*1000)continue;
+        const cell=rect(x,y,d,d);
+        for(const ids of [[0,1,2],[0,2,3]]){
+          const triangle=ids.map(k=>cell[k]);
+          if(x<=x1&&x+d>=x0&&y<=y1&&y+d>=y0&&
+             (triangle.some(occupied)||parcel.some(p=>inside(p,triangle))||edges(triangle).some(([a,b])=>
+               parcelEdges.some(([c,d])=>proper(a,b,c,d)))))continue;
+          for(const p of triangle)terrainVertices.push(...vertex(p,heightAt(...p)));
+        }
+      }
+      meshFromTriangles(terrainVertices,'#cbd3c4');
+
+      const drape=([x,y])=>vertex([x,y],heightAt(x,y)+.35);
+      const roadVertices=[];
+      for(const road of context.roads)for(let i=1;i<road.length;i++){
+        const a=road[i-1],b=road[i];
+        const count=Math.min(500,Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/12000)));
+        let previous=a;
+        for(let n=1;n<=count;n++){
+          const t=n/count,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+          if(![previous,p].some(v=>occupied(v)||Math.hypot(v[0]-originX,v[1]-originY)>urbanRadius*1000)){
+            roadVertices.push(...drape(previous),...drape(p));
+          }
+          previous=p;
+        }
+      }
+      const lineGeometry=(flat)=>new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(flat,3));
+      if(roadVertices.length)group.add(new THREE.LineSegments(lineGeometry(roadVertices),new THREE.LineBasicMaterial({color:'#676e75'})));
+
+      const unknownOutlines=[],parkVertices=[];
+      for(const item of context.polygons){
+        const {polygon,holes,building,height}=item;
+        if(building&&height){
+          const base=Math.min(...polygon.map(p=>heightAt(...p)));
+          volume(polygon,base,base+height.meters,height.estimated?'#a8a9ad':'#8e9fac',holes);
+        }else if(building){
+          for(const [a,b] of edges(polygon))unknownOutlines.push(...drape(a),...drape(b));
+        }else{
+          const asVectors=points=>points.map(p=>new THREE.Vector2(...modelPoint(p)));
+          const vertices=[polygon,...holes].flat();
+          const triangles=THREE.ShapeUtils.triangulateShape(asVectors(polygon),holes.map(asVectors));
+          for(const triangle of triangles){
+            const points=triangle.map(i=>vertices[i]);
+            if(points.some(occupied))continue;
+            for(const p of points)parkVertices.push(...drape(p));
+          }
+        }
+      }
+      meshFromTriangles(parkVertices,'#81a879');
+      if(unknownOutlines.length)group.add(new THREE.LineSegments(lineGeometry(unknownOutlines),new THREE.LineBasicMaterial({color:'#626673'})));
     }
     surface(parcel,0,'#d8e1d6');
     outline(parcel,.07,'#445761');
