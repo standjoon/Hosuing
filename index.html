@@ -28,7 +28,8 @@ aside{padding:16px;background:#f5f7f9}
 .plan-map{position:relative;min-width:0;overflow:hidden}
 #plazaGhost{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px dashed #39764a;background:#8abd7755;box-sizing:border-box}
 #plazaGhost.invalid{border-color:#a8202d;background:#dd5d6450}
-.plaza-actions{display:flex;gap:6px}
+#pickPlaza{background:#eef0f2;border-color:#cbd2d8;color:#26323d}
+#pickPlaza:hover:not(:disabled){background:#e3e7eb}
 #plazaStatus{display:block;margin:4px 0;color:#526372}
 #plazaStatus.invalid{color:#a8202d}
 button:disabled{cursor:default;opacity:.55}
@@ -87,7 +88,7 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.31 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.32 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -97,7 +98,7 @@ button:disabled{cursor:default;opacity:.55}
 <label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="targetTolerance">목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"><label><input id="allowOverTarget" type="checkbox" style="width:auto"> 목표 초과 허용 (허용 오차 범위 내)</label><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="layoutGoal">배치 목표 (선택)</label><select id="layoutGoal">
 <option value="">목표 세대수 우선</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
 <div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25">
-<div class="plaza-actions"><button id="pickPlaza" type="button" aria-pressed="false">광장 위치 지정</button><button id="resetPlaza" type="button" hidden>자동 위치</button></div>
+<button id="pickPlaza" type="button" aria-pressed="false">광장 위치 선택</button>
 <small id="plazaStatus" role="status">자동으로 위치 찾기</small></div>
 <label for="southRange">정남 기준 허용 각도 (±°)</label><input id="southRange" type="number" min="0" max="85" value="60"><label for="buildingAngle">주동 기준축 (°)</label><input id="buildingAngle" type="number" step="any" placeholder="비워두면 자동"><small>도면 오른쪽에서 반시계방향. 60° 입력 시 모든 동이 60°·150° 축을 공유합니다.</small><small>전 세대 남향 필수 · 주채광면 미확인 후보 제외 · 동일 동 내부 차폐 검토</small><label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
 <label><input id="preferStep" type="checkbox" style="width:auto"> 동일 세대수에서 단차안 우선</label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
@@ -1155,12 +1156,10 @@ function updatePlazaControls(){
   }
   const busy=$('run').disabled;
   const active=$('layoutGoal').value==='plaza'&&site&&limit;
-  const pick=$('pickPlaza'),reset=$('resetPlaza'),status=$('plazaStatus');
+  const pick=$('pickPlaza'),status=$('plazaStatus');
   pick.disabled=!active||busy;
-  pick.textContent=pickingPlaza?'위치 지정 완료':plazaCenter?'광장 위치 변경':'광장 위치 지정';
+  pick.textContent=pickingPlaza?'광장 위치 지정 완료':plazaCenter?'광장 위치 변경':'광장 위치 선택';
   pick.setAttribute('aria-pressed',String(pickingPlaza));
-  reset.hidden=!plazaCenter;
-  reset.disabled=busy;
   $('canvas').classList.toggle('picking-plaza',Boolean(active&&pickingPlaza&&!busy));
   const preview=active?plazaPreview():null;
   const ghost=$('plazaGhost');
@@ -1196,12 +1195,6 @@ $('pickPlaza').onclick=()=>{
   draw();
   if(pickingPlaza)$('canvas').scrollIntoView({block:'nearest'});
 };
-$('resetPlaza').onclick=()=>{
-  plazaCenter=null;
-  pickingPlaza=false;
-  clearLayoutGoalResult();
-};
-
 function findCentralPlaza(size,boundary,zoneRules) {
   const [x0,y0,x1,y1]=bounds(boundary);
   const cx=(x0+x1)/2,cy=(y0+y1)/2;
