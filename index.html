@@ -54,6 +54,14 @@ button:disabled{cursor:default;opacity:.55}
 
 .model-panel{margin-top:14px;border:1px solid #d4dce3;border-radius:8px;background:#fff;padding:12px}
 .model-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#solarPanel{margin:10px 0;padding:10px 12px;border:1px solid #dbe2e8;border-radius:6px;background:#f6f8fa}
+.solar-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px 12px;margin:8px 0}
+.solar-fields[hidden]{display:none}
+.solar-fields label{margin:0}
+.solar-fields input,.solar-fields select{margin:3px 0 0}
+.solar-presets{display:flex;flex-wrap:wrap;gap:6px}
+.solar-presets button{width:auto;margin:0;padding:5px 10px}
+#solarPanel output{font-size:12px;color:#405363}
 .model-heading h2{font-size:16px;margin:0}
 .model-heading button{width:auto;margin:0}
 .model-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -88,7 +96,7 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.33 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.34 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -127,6 +135,25 @@ button:disabled{cursor:default;opacity:.55}
 <p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
 <p id="modelMessage" role="status"></p>
 <small id="renderStatus" role="status" hidden></small>
+<section id="solarPanel" aria-label="햇빛과 그림자" hidden>
+<div class="model-heading"><h2>햇빛과 그림자</h2><label class="model-facade"><input id="sunVisible" type="checkbox" checked>햇빛 켜기</label></div>
+<div class="solar-fields">
+<label>조절 방식<select id="sunMode"><option value="clock">날짜·시간</option><option value="manual">각도 직접 조절</option></select></label>
+</div>
+<div id="sunClock">
+<div class="solar-presets"><button type="button" data-season="03-20">춘분</button><button type="button" data-season="06-21">하지</button><button type="button" data-season="09-23">추분</button><button type="button" data-season="12-21">동지</button></div>
+<div class="solar-fields">
+<label>날짜<input id="sunDate" type="date" value="2026-12-21"></label>
+<label>시간 (한국 표준시) <output id="sunTimeText"></output><input id="sunTime" type="range" min="0" max="1435" step="5" value="720"></label>
+<label>위도 (°)<input id="sunLat" type="number" min="-90" max="90" step="any" value="37.28"></label>
+<label>경도 (°)<input id="sunLon" type="number" min="-180" max="180" step="any" value="127.01"></label>
+</div></div>
+<div class="solar-fields" id="sunManual" hidden>
+<label>방위각 (정북 기준 시계방향)<input id="sunAzimuth" type="range" min="0" max="359" value="180"></label>
+<label>고도<input id="sunAltitude" type="range" min="-10" max="90" value="35"></label>
+</div>
+<output id="sunReading"></output>
+</section>
 <div id="modelViewport" hidden></div>
 </section>
 <dialog id="buildingEditor" aria-labelledby="editBuildingTitle">
@@ -2402,6 +2429,7 @@ async function refreshModel() {
   const host=$('modelViewport'),message=$('modelMessage'),reset=$('resetModel');
   reset.disabled=true;
   $('showFacade').disabled=$('showRender').disabled=true;
+  $('solarPanel').hidden=true;
   if(!site||!placed.length){
     host.hidden=true;
     message.hidden=false;
@@ -2434,6 +2462,35 @@ async function refreshModel() {
   }
 }
 
+// Fractional-year approximation, with longitude east of Greenwich and KST (UTC+9).
+function solarPosition(date,minutes,latitude,longitude){
+  const year=date.getUTCFullYear();
+  const start=Date.UTC(year,0,1);
+  const days=(Date.UTC(year+1,0,1)-start)/86400000;
+  const g=2*Math.PI/days*((date-start)/86400000+minutes/1440-.5);
+  const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  const dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+
+    .000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  const radians=Math.PI/180;
+  const lat=latitude*radians,hour=(minutes+eq+4*longitude-540-720)/4*radians;
+  const east=-Math.cos(dec)*Math.sin(hour);
+  const north=Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(hour);
+  const up=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hour);
+  return {azimuth:(Math.atan2(east,north)/radians+360)%360,altitude:Math.atan2(up,Math.hypot(east,north))/radians};
+}
+
+function readSunControls(){
+  const manual=$('sunMode').value==='manual';
+  $('sunClock').hidden=manual;
+  $('sunManual').hidden=!manual;
+  const minutes=Number($('sunTime').value);
+  $('sunTimeText').textContent=[Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':');
+  if(manual)return {azimuth:Number($('sunAzimuth').value),altitude:Number($('sunAltitude').value)};
+  const date=$('sunDate').valueAsDate,lat=$('sunLat'),lon=$('sunLon');
+  if(!date||!lat.validity.valid||!lon.validity.valid||!Number.isFinite(lat.valueAsNumber)||!Number.isFinite(lon.valueAsNumber))return null;
+  return solarPosition(date,minutes,lat.valueAsNumber,lon.valueAsNumber);
+}
+
 async function createModelViewer(host) {
   const THREE=await import('three');
   const {OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js');
@@ -2454,6 +2511,11 @@ async function createModelViewer(host) {
   const light=new THREE.DirectionalLight('#fff5dc',2.2);
   light.position.set(-100,160,80);
   scene.add(light);
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  light.shadow.mapSize.set(2048,2048);
+  light.shadow.bias=-.00015;
+  let groundShadow=null;
   const group=new THREE.Group();
   scene.add(group);
   let active=false,frameSize=100,highest=0;
@@ -2469,8 +2531,28 @@ async function createModelViewer(host) {
     const glazing=facade?.getObjectByName('glazing');
     if(glazing)glazing.material.roughness=enabled ? .26 : .78;
     renderer.toneMapping=enabled?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
+    $('solarPanel').hidden=!enabled||!active;
+    const sun=enabled?readSunControls():null;
+    const direct=Boolean(sun&&sun.altitude>0&&$('sunVisible').checked);
+    if(enabled){
+      $('sunReading').textContent=sun?
+        '방위각 '+sun.azimuth.toFixed(1)+'° · 고도 '+sun.altitude.toFixed(1)+'°'+(sun.altitude<=0?' · 태양이 지평선 아래에 있습니다.':''):
+        '날짜와 대지의 위도·경도를 확인하세요.';
+    }
+    if(direct){
+      const yaw=THREE.MathUtils.degToRad(sun.azimuth),pitch=THREE.MathUtils.degToRad(sun.altitude);
+      const radius=Math.hypot(frameSize,highest)*3;
+      light.position.set(radius*Math.cos(pitch)*Math.sin(yaw),radius*Math.sin(pitch),-radius*Math.cos(pitch)*Math.cos(yaw));
+      const extent=Math.hypot(frameSize,highest)*1.25;
+      Object.assign(light.shadow.camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:.1,far:radius+extent});
+      light.shadow.camera.updateProjectionMatrix();
+      light.shadow.normalBias=extent*.0002;
+    }else light.position.set(-100,160,80);
     ambient.intensity=enabled ? .45 : 2.25;
-    light.intensity=enabled ? 1.35 : 2.2;
+    light.intensity=enabled?(direct?1.8:0):2.2;
+    light.castShadow=renderer.shadowMap.enabled=direct;
+    renderer.shadowMap.needsUpdate=direct;
+    if(groundShadow)groundShadow.visible=direct;
     $('renderLabel').textContent=enabled?'렌더 ON':'렌더 OFF';
     render();
   }
@@ -2516,6 +2598,7 @@ async function createModelViewer(host) {
     facade=null;
     buildFacade=null;
     volumes=[];
+    groundShadow=null;
     for(const child of [...group.children]){
       group.remove(child);
       child.traverse(object=>{
@@ -2659,6 +2742,7 @@ async function createModelViewer(host) {
       const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.86}));
       mesh.rotation.x=-Math.PI/2;
       mesh.position.y=bottom;
+      mesh.castShadow=mesh.receiveShadow=true;
       const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,24),
         new THREE.LineBasicMaterial({color:'#5b5850',transparent:true,opacity:.38}));
       mesh.add(edge);
@@ -2677,6 +2761,12 @@ async function createModelViewer(host) {
       surface(plaza.polygon,.08,'#bdcfac');
       outline(plaza.polygon,.13,'#718568');
     }
+    groundShadow=new THREE.Mesh(new THREE.ShapeGeometry(shape(parcel)),
+      new THREE.ShadowMaterial({opacity:.36,depthWrite:false}));
+    groundShadow.rotation.x=-Math.PI/2;
+    groundShadow.position.y=.14+zones.length*.012;
+    groundShadow.receiveShadow=true;
+    group.add(groundShadow);
     const height=floors=>floors*storyHeight/1000;
     for(const building of buildings){
       const {m,x,y,a,fl}=building;
@@ -2701,12 +2791,26 @@ async function createModelViewer(host) {
     setFacade($('showFacade').checked);
     reset();
   }
-  return {clear,show,reset,setFacade,setRender};
+  return {clear,show,reset,setFacade,setRender,applyRender};
 }
 
 $('resetModel').onclick=()=>modelViewer?.reset();
 $('showFacade').onchange=event=>modelViewer?.setFacade(event.target.checked);
 $('showRender').onchange=()=>modelViewer?.setRender();
+let sunFrame=0;
+$('solarPanel').oninput=()=>{
+  if(!sunFrame)sunFrame=requestAnimationFrame(()=>{
+    sunFrame=0;
+    modelViewer?.applyRender();
+  });
+};
+$('solarPanel').onclick=event=>{
+  const season=event.target.dataset.season;
+  if(!season)return;
+  const year=$('sunDate').valueAsDate?.getUTCFullYear()??2026;
+  $('sunDate').value=year+'-'+season;
+  modelViewer?.applyRender();
+};
 
 demo();
 </script></html>
