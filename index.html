@@ -65,9 +65,15 @@ button:disabled{cursor:default;opacity:.55}
 .model-heading h2{font-size:16px;margin:0}
 .model-heading button{width:auto;margin:0}
 .model-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.model-facade{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;cursor:pointer}
-.model-facade input{width:auto;margin:0;accent-color:#205c72}
-.model-facade:has(input:disabled){opacity:.55;cursor:default}
+.render-switch{position:relative;display:inline-block;margin:0;cursor:pointer}
+.render-switch input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+.render-track{position:relative;display:flex;align-items:center;justify-content:flex-end;width:126px;height:46px;padding:0 13px;border-radius:999px;background:#fff2a8;color:#302900;font-size:13px;font-weight:750;box-shadow:inset 0 2px 4px #382b0020;box-sizing:border-box}
+.render-track::before{content:"";position:absolute;left:5px;top:5px;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #382b003f;transition:transform .16s ease}
+.render-switch input:checked+.render-track{justify-content:flex-start;background:#fee500}
+.render-switch input:checked+.render-track::before{transform:translateX(80px)}
+.render-switch input:focus-visible+.render-track{outline:2px solid #205b73;outline-offset:3px}
+.render-switch:has(input:disabled){opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){.render-track::before{transition:none}}
 .model-hint,#modelMessage{font-size:12px;color:#526372;margin:6px 0}
 #modelViewport{height:clamp(360px,62vh,650px);overflow:hidden;border:1px solid #dbe2e8;border-radius:6px;touch-action:none}
 #modelViewport canvas{display:block;width:100%;height:100%;margin:0;border:0;cursor:grab}
@@ -96,7 +102,7 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.34 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.35 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -131,12 +137,12 @@ button:disabled{cursor:default;opacity:.55}
   </label>
 </div>
 </div></div><section class="model-panel" aria-labelledby="modelTitle">
-<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><label class="model-facade"><input id="showFacade" type="checkbox" role="switch" disabled>입면 보기</label><label class="model-facade"><input id="showRender" type="checkbox" role="switch" aria-label="렌더링" disabled><span id="renderLabel" aria-hidden="true">렌더 OFF</span></label><button id="resetModel" type="button" disabled>시점 초기화</button></div></div>
+<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><button id="resetModel" type="button" disabled>시점 초기화</button><label class="render-switch"><input id="showRender" type="checkbox" role="switch" aria-label="렌더링" disabled><span class="render-track" id="renderLabel" aria-hidden="true">렌더 OFF</span></label></div></div>
 <p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
 <p id="modelMessage" role="status"></p>
 <small id="renderStatus" role="status" hidden></small>
 <section id="solarPanel" aria-label="햇빛과 그림자" hidden>
-<div class="model-heading"><h2>햇빛과 그림자</h2><label class="model-facade"><input id="sunVisible" type="checkbox" checked>햇빛 켜기</label></div>
+<div class="model-heading"><h2>햇빛과 그림자</h2></div>
 <div class="solar-fields">
 <label>조절 방식<select id="sunMode"><option value="clock">날짜·시간</option><option value="manual">각도 직접 조절</option></select></label>
 </div>
@@ -145,8 +151,6 @@ button:disabled{cursor:default;opacity:.55}
 <div class="solar-fields">
 <label>날짜<input id="sunDate" type="date" value="2026-12-21"></label>
 <label>시간 (한국 표준시) <output id="sunTimeText"></output><input id="sunTime" type="range" min="0" max="1435" step="5" value="720"></label>
-<label>위도 (°)<input id="sunLat" type="number" min="-90" max="90" step="any" value="37.28"></label>
-<label>경도 (°)<input id="sunLon" type="number" min="-180" max="180" step="any" value="127.01"></label>
 </div></div>
 <div class="solar-fields" id="sunManual" hidden>
 <label>방위각 (정북 기준 시계방향)<input id="sunAzimuth" type="range" min="0" max="359" value="180"></label>
@@ -2428,7 +2432,7 @@ async function refreshModel() {
   const update=++modelUpdate;
   const host=$('modelViewport'),message=$('modelMessage'),reset=$('resetModel');
   reset.disabled=true;
-  $('showFacade').disabled=$('showRender').disabled=true;
+  $('showRender').disabled=true;
   $('solarPanel').hidden=true;
   if(!site||!placed.length){
     host.hidden=true;
@@ -2453,7 +2457,7 @@ async function refreshModel() {
     message.textContent=placed.some(building=>building.m.referenceOnly)?
       '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
     reset.disabled=false;
-    $('showFacade').disabled=$('showRender').disabled=false;
+    $('showRender').disabled=false;
   }catch{
     if(update!==modelUpdate)return;
     host.hidden=true;
@@ -2486,9 +2490,9 @@ function readSunControls(){
   const minutes=Number($('sunTime').value);
   $('sunTimeText').textContent=[Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':');
   if(manual)return {azimuth:Number($('sunAzimuth').value),altitude:Number($('sunAltitude').value)};
-  const date=$('sunDate').valueAsDate,lat=$('sunLat'),lon=$('sunLon');
-  if(!date||!lat.validity.valid||!lon.validity.valid||!Number.isFinite(lat.valueAsNumber)||!Number.isFinite(lon.valueAsNumber))return null;
-  return solarPosition(date,minutes,lat.valueAsNumber,lon.valueAsNumber);
+  const date=$('sunDate').valueAsDate;
+  // Representative South Korean location (Suwon), used for every site.
+  return date?solarPosition(date,minutes,37.28,127.01):null;
 }
 
 async function createModelViewer(host) {
@@ -2519,7 +2523,6 @@ async function createModelViewer(host) {
   const group=new THREE.Group();
   scene.add(group);
   let active=false,frameSize=100,highest=0;
-  let facade=null,buildFacade=null,volumes=[];
   const render=()=>{if(active)renderer.render(scene,camera);};
   let environment=null,environmentLoad=null;
   const renderSwitch=$('showRender'),renderStatus=$('renderStatus');
@@ -2528,16 +2531,14 @@ async function createModelViewer(host) {
     const enabled=renderSwitch.checked&&Boolean(environment);
     scene.environment=enabled?environment:null;
     scene.environmentIntensity=.85;
-    const glazing=facade?.getObjectByName('glazing');
-    if(glazing)glazing.material.roughness=enabled ? .26 : .78;
     renderer.toneMapping=enabled?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
     $('solarPanel').hidden=!enabled||!active;
     const sun=enabled?readSunControls():null;
-    const direct=Boolean(sun&&sun.altitude>0&&$('sunVisible').checked);
+    const direct=Boolean(sun&&sun.altitude>0);
     if(enabled){
       $('sunReading').textContent=sun?
         '방위각 '+sun.azimuth.toFixed(1)+'° · 고도 '+sun.altitude.toFixed(1)+'°'+(sun.altitude<=0?' · 태양이 지평선 아래에 있습니다.':''):
-        '날짜와 대지의 위도·경도를 확인하세요.';
+        '날짜를 확인하세요.';
     }
     if(direct){
       const yaw=THREE.MathUtils.degToRad(sun.azimuth),pitch=THREE.MathUtils.degToRad(sun.altitude);
@@ -2595,14 +2596,10 @@ async function createModelViewer(host) {
 
   function clear(){
     active=false;
-    facade=null;
-    buildFacade=null;
-    volumes=[];
     groundShadow=null;
     for(const child of [...group.children]){
       group.remove(child);
       child.traverse(object=>{
-        if(object.isInstancedMesh)object.dispose();
         object.geometry?.dispose();
         object.material?.dispose();
       });
@@ -2619,91 +2616,6 @@ async function createModelViewer(host) {
     controls.maxDistance=Math.max(frameSize*10,distance*2);
     controls.update();
     render();
-  }
-
-  function setFacade(enabled){
-    if(!active)return;
-    if(enabled&&!facade)facade=buildFacade();
-    if(facade)facade.visible=enabled;
-    for(const {mesh,color,core} of volumes){
-      mesh.material.color.set(enabled?(core?'#abb5bc':'#e0ddd5'):color);
-    }
-    applyRender();
-  }
-
-  function makeFacade(modelPoint,story){
-    if(!Number.isFinite(story)||story<=0)return new THREE.Group();
-    const parts=new Map([
-      ['#4f6c7c',[]], // Glazing
-      ['#a6bac1',[]], // Balcony parapets
-      ['#414d54',[]], // Rail caps
-      ['#babcba',[]]  // Floor bands
-    ]);
-    const position=new THREE.Vector3(),scale=new THREE.Vector3(),rotation=new THREE.Quaternion();
-    const up=new THREE.Vector3(0,1,0);
-    function panel(color,x,y,z,yaw,width,height,depth){
-      position.set(x,y,-z);
-      rotation.setFromAxisAngle(up,yaw);
-      scale.set(width,height,depth);
-      parts.get(color).push(new THREE.Matrix4().compose(position,rotation,scale));
-    }
-    const byBuilding=new Map();
-    for(const volume of volumes){
-      if(!byBuilding.has(volume.building))byBuilding.set(volume.building,[]);
-      byBuilding.get(volume.building).push(volume);
-    }
-    for(const [building,buildingVolumes] of byBuilding){
-      const rays=windowRays(building);
-      for(const {poly,bottom,top,core,unitIndex} of buildingVolumes){
-        if(core)continue;
-        const winding=Math.sign(edges(poly).reduce((sum,[a,b])=>sum+cross(poly[0],a,b),0));
-        for(const [[ax,ay],[bx,by]] of edges(poly)){
-          const length=Math.hypot(bx-ax,by-ay);
-          if(length<1250)continue;
-          const tx=(bx-ax)/length,ty=(by-ay)/length;
-          const nx=ty*winding,ny=-tx*winding;
-          const yaw=Math.atan2(ty,tx);
-          const count=Math.max(1,Math.round(length/2900));
-          const bay=length/count;
-          for(let i=0;i<count;i++){
-            const distance=bay*(i+.5);
-            const px=ax+tx*distance,py=ay+ty*distance;
-            const [x,z]=modelPoint([px,py]);
-            const outside=[px+nx*100,py+ny*100];
-            const covered=buildingVolumes.filter(other=>other.poly!==poly&&inside(outside,other.poly));
-            const balcony=rays.some(({start,direction,unitIndex:rayUnit})=>{
-              if(unitIndex!=null&&rayUnit!=null&&rayUnit!==unitIndex)return false;
-              const dx=start[0]-px,dy=start[1]-py;
-              return direction[0]*nx+direction[1]*ny>.85&&
-                Math.abs(dx*tx+dy*ty)<bay*.75&&Math.abs(dx*nx+dy*ny)<3000;
-            });
-            for(let floor=bottom;floor+story*.99<=top;floor+=story){
-              if(covered.some(other=>floor+story*.5>=other.bottom&&floor+story*.5<other.top))continue;
-              const width=bay/1000;
-              panel('#4f6c7c',x+nx*.025,floor+story*.54,z+ny*.025,yaw,
-                width*(balcony ? .79 : .58),story*(balcony ? .64 : .43),.06);
-              panel('#babcba',x+nx*.045,floor+story*.08,z+ny*.045,yaw,width,.15,.10);
-              if(balcony){
-                panel('#a6bac1',x+nx*.19,floor+story*.25,z+ny*.19,yaw,width*.84,story*.29,.12);
-                panel('#414d54',x+nx*.19,floor+story*.40,z+ny*.19,yaw,width*.85,.06,.15);
-              }
-            }
-          }
-        }
-      }
-    }
-    const result=new THREE.Group();
-    for(const [color,matrices] of parts){
-      if(!matrices.length)continue;
-      const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
-        new THREE.MeshStandardMaterial({color,roughness:.78}),matrices.length);
-      if(color==='#4f6c7c')mesh.name='glazing';
-      matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
-      mesh.instanceMatrix.needsUpdate=true;
-      result.add(mesh);
-    }
-    group.add(result);
-    return result;
   }
 
   function show({parcel,buildable,zones,plaza,buildings,storyHeight}){
@@ -2736,7 +2648,7 @@ async function createModelViewer(host) {
       mesh.position.y=y;
       group.add(mesh);
     }
-    function volume(building,poly,bottom,top,color,{core=false,unitIndex=null}={}){
+    function volume(poly,bottom,top,color){
       if(top<=bottom||poly.length<3||area(poly)<1)return;
       const geometry=new THREE.ExtrudeGeometry(shape(poly),{depth:top-bottom,bevelEnabled:false});
       const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.86}));
@@ -2747,7 +2659,6 @@ async function createModelViewer(host) {
         new THREE.LineBasicMaterial({color:'#5b5850',transparent:true,opacity:.38}));
       mesh.add(edge);
       group.add(mesh);
-      volumes.push({building,poly,bottom,top,color,mesh,core,unitIndex});
       highest=Math.max(highest,top);
     }
     surface(parcel,0,'#d8e1d6');
@@ -2774,28 +2685,26 @@ async function createModelViewer(host) {
       const floors=building.unitFloors||Array(units.length).fill(fl);
       const highestFloor=Math.max(fl,...floors);
       const base=m.referenceOnly?0:Math.min(highestFloor,...floors);
-      if(base)volume(building,building.p,0,height(base),'#ded3ba');
+      if(base)volume(building.p,0,height(base),'#ded3ba');
       units.forEach((poly,i)=>{
-        volume(building,transform(poly,x,y,a),height(base),height(floors[i]??fl),
-          (floors[i]??fl)===highestFloor?'#e8d6ab':'#d5c39b',{unitIndex:i});
+        volume(transform(poly,x,y,a),height(base),height(floors[i]??fl),
+          (floors[i]??fl)===highestFloor?'#e8d6ab':'#d5c39b');
       });
       if(base<highestFloor){
         for(const core of m.geometry||[]){
           if(!core.closed||!['CORE_BOUNDARY','CORE','STAIR','ELEVATOR'].includes(core.layer))continue;
-          volume(building,transform(core.points,x,y,a),height(base),height(highestFloor),'#c2c8c3',{core:true});
+          volume(transform(core.points,x,y,a),height(base),height(highestFloor),'#c2c8c3');
         }
       }
     }
-    buildFacade=()=>makeFacade(modelPoint,height(1));
     active=true;
-    setFacade($('showFacade').checked);
+    applyRender();
     reset();
   }
-  return {clear,show,reset,setFacade,setRender,applyRender};
+  return {clear,show,reset,setRender,applyRender};
 }
 
 $('resetModel').onclick=()=>modelViewer?.reset();
-$('showFacade').onchange=event=>modelViewer?.setFacade(event.target.checked);
 $('showRender').onchange=()=>modelViewer?.setRender();
 let sunFrame=0;
 $('solarPanel').oninput=()=>{
