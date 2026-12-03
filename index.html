@@ -88,7 +88,7 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.32 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.33 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -123,9 +123,10 @@ button:disabled{cursor:default;opacity:.55}
   </label>
 </div>
 </div></div><section class="model-panel" aria-labelledby="modelTitle">
-<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><label class="model-facade"><input id="showFacade" type="checkbox" role="switch" disabled>입면 보기</label><button id="resetModel" type="button" disabled>시점 초기화</button></div></div>
+<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><label class="model-facade"><input id="showFacade" type="checkbox" role="switch" disabled>입면 보기</label><label class="model-facade"><input id="showRender" type="checkbox" role="switch" aria-label="렌더링" disabled><span id="renderLabel" aria-hidden="true">렌더 OFF</span></label><button id="resetModel" type="button" disabled>시점 초기화</button></div></div>
 <p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
 <p id="modelMessage" role="status"></p>
+<small id="renderStatus" role="status" hidden></small>
 <div id="modelViewport" hidden></div>
 </section>
 <dialog id="buildingEditor" aria-labelledby="editBuildingTitle">
@@ -2400,7 +2401,7 @@ async function refreshModel() {
   const update=++modelUpdate;
   const host=$('modelViewport'),message=$('modelMessage'),reset=$('resetModel');
   reset.disabled=true;
-  $('showFacade').disabled=true;
+  $('showFacade').disabled=$('showRender').disabled=true;
   if(!site||!placed.length){
     host.hidden=true;
     message.hidden=false;
@@ -2424,7 +2425,7 @@ async function refreshModel() {
     message.textContent=placed.some(building=>building.m.referenceOnly)?
       '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
     reset.disabled=false;
-    $('showFacade').disabled=false;
+    $('showFacade').disabled=$('showRender').disabled=false;
   }catch{
     if(update!==modelUpdate)return;
     host.hidden=true;
@@ -2448,7 +2449,8 @@ async function createModelViewer(host) {
   controls.maxPolarAngle=Math.PI*.495;
   controls.minPolarAngle=.12;
   controls.enableDamping=false;
-  scene.add(new THREE.HemisphereLight('#ffffff','#9baea5',2.25));
+  const ambient=new THREE.HemisphereLight('#ffffff','#9baea5',2.25);
+  scene.add(ambient);
   const light=new THREE.DirectionalLight('#fff5dc',2.2);
   light.position.set(-100,160,80);
   scene.add(light);
@@ -2457,6 +2459,45 @@ async function createModelViewer(host) {
   let active=false,frameSize=100,highest=0;
   let facade=null,buildFacade=null,volumes=[];
   const render=()=>{if(active)renderer.render(scene,camera);};
+  let environment=null,environmentLoad=null;
+  const renderSwitch=$('showRender'),renderStatus=$('renderStatus');
+
+  function applyRender(){
+    const enabled=renderSwitch.checked&&Boolean(environment);
+    scene.environment=enabled?environment:null;
+    scene.environmentIntensity=.85;
+    const glazing=facade?.getObjectByName('glazing');
+    if(glazing)glazing.material.roughness=enabled ? .26 : .78;
+    renderer.toneMapping=enabled?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
+    ambient.intensity=enabled ? .45 : 2.25;
+    light.intensity=enabled ? 1.35 : 2.2;
+    $('renderLabel').textContent=enabled?'렌더 ON':'렌더 OFF';
+    render();
+  }
+
+  async function setRender(){
+    renderStatus.hidden=true;
+    if(renderSwitch.checked&&!environment){
+      renderStatus.textContent='HDRI 조명을 불러오는 중입니다.';
+      renderStatus.hidden=false;
+      try{
+        environmentLoad??=import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/RGBELoader.js')
+          .then(({RGBELoader})=>new RGBELoader().loadAsync('./assets/citrus_orchard_road_puresky_2k.hdr'));
+        environment=await environmentLoad;
+        environment.mapping=THREE.EquirectangularReflectionMapping;
+        renderStatus.hidden=true;
+      }catch{
+        environmentLoad=null;
+        if(renderSwitch.checked){
+          renderSwitch.checked=false;
+          renderStatus.textContent='HDRI 조명을 불러오지 못했습니다. 렌더를 다시 켜서 재시도하세요.';
+          renderStatus.hidden=false;
+        }
+      }
+    }
+    applyRender();
+  }
+
   controls.addEventListener('change',render);
 
   function resize(){
@@ -2504,7 +2545,7 @@ async function createModelViewer(host) {
     for(const {mesh,color,core} of volumes){
       mesh.material.color.set(enabled?(core?'#abb5bc':'#e0ddd5'):color);
     }
-    render();
+    applyRender();
   }
 
   function makeFacade(modelPoint,story){
@@ -2573,6 +2614,7 @@ async function createModelViewer(host) {
       if(!matrices.length)continue;
       const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
         new THREE.MeshStandardMaterial({color,roughness:.78}),matrices.length);
+      if(color==='#4f6c7c')mesh.name='glazing';
       matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
       mesh.instanceMatrix.needsUpdate=true;
       result.add(mesh);
@@ -2659,11 +2701,12 @@ async function createModelViewer(host) {
     setFacade($('showFacade').checked);
     reset();
   }
-  return {clear,show,reset,setFacade};
+  return {clear,show,reset,setFacade,setRender};
 }
 
 $('resetModel').onclick=()=>modelViewer?.reset();
 $('showFacade').onchange=event=>modelViewer?.setFacade(event.target.checked);
+$('showRender').onchange=()=>modelViewer?.setRender();
 
 demo();
 </script></html>
