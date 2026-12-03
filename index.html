@@ -110,18 +110,29 @@ button:disabled{cursor:default;opacity:.55}
 header,h1,h2,h3,h4,h5,h6,caption,#solarPanel summary{font-family:NanumSquareExtraBold,system-ui,sans-serif;font-weight:400}
 th,strong,b{font-weight:400}
 input::file-selector-button{font:inherit}
-</style><header>공동주택 규모검토 LAB <small>v0.3.41 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+#regionPreview{display:block;width:100%;background:#f2f6f8;border:1px solid #ccd7df;border-radius:6px;margin:8px 0}
+#regionTitle{font-size:14px;margin:12px 0 0}
+#regionHelp,#regionPicked{font-size:12px;margin:5px 0;color:#465a6b;overflow-wrap:anywhere}
+.region-actions{display:flex;align-items:center;gap:5px}
+.region-actions[hidden]{display:none}
+#regionPage{white-space:nowrap;font-size:11px}
+</style><header>공동주택 규모검토 LAB <small>v0.3.42 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
-<details><summary>브이월드 연결</summary><label for="vworldKey">브라우저용 인증키</label><input id="vworldKey" type="password" autocomplete="off" spellcheck="false"><button type="button" id="loadProjectContext" disabled>주변 3D 불러오기</button></details>
-<p id="projectContextStatus" role="status"></p>
 </section><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
 
-<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 DXF (mm, 열린/폐합 LWPOLYLINE)</label><input id="file" type="file" accept=".dxf"><label for="siteLayer">대지 경계 레이어</label><input id="siteLayer" list="boundaryLayers" value="A-SIT"><label for="limitLayer">건축한계선 레이어</label><input id="limitLayer" list="boundaryLayers" value="A-SIT-LIMT"><datalist id="boundaryLayers"></datalist><p id="boundaryStatus" role="status"></p><button id="load">대지 적용</button><div id="regionChoice" hidden><p>건축한계선이 열린 선입니다. 건축 가능한 영역을 직접 선택하세요.</p><svg id="regionPreview" viewBox="0 0 320 260" style="width:100%;background:#f4f6f8"></svg><select id="regionSelect"></select><button id="regionApply" type="button">선택 영역 확정</button></div><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
+<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 도면 (DXF)</label><input id="file" type="file" accept=".dxf">
+<p id="boundaryStatus" role="status"></p><button id="load" type="button">대지 적용</button>
+<div id="regionChoice" hidden><h3 id="regionTitle"></h3><p id="regionHelp"></p>
+<svg id="regionPreview" viewBox="0 0 320 260" aria-label="DXF 경계 후보 미리보기"></svg>
+<div id="regionPages" class="region-actions" hidden><button id="regionEarlier" type="button">이전 후보</button><span id="regionPage"></span><button id="regionLater" type="button">다음 후보</button></div>
+<select id="regionSelect" aria-labelledby="regionTitle"></select><button id="zonePick" type="button" hidden>특수영역 추가·해제</button><p id="regionPicked"></p>
+<div class="region-actions"><button id="regionBack" type="button">이전 단계</button><button id="regionApply" type="button" class="primary">다음</button></div>
+</div><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label><input id="trial" type="checkbox" style="width:auto"> 기존 완성 주동 비교 실험</label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
 <label for="allowedTypes">사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A">
 <label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="targetTolerance">목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"><label><input id="allowOverTarget" type="checkbox" style="width:auto"> 목표 초과 허용 (허용 오차 범위 내)</label><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="layoutGoal">배치 목표 (선택)</label><select id="layoutGoal">
 <option value="">목표 세대수 우선</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
@@ -183,7 +194,7 @@ input::file-selector-button{font:inherit}
 <div class="editor-actions"><button id="closeBuildingEdit" type="button">닫기</button><button class="primary" id="applyBuildingEdit" type="button">변경 적용</button></div>
 </dialog></section></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script><script>
-'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,layoutConstraints=null,scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$('boundaryLayers').replaceChildren();$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];for(const m of mods){const [x0,y0,x1,y1]=bounds(m.poly),w=(x1-x0)/m.units;m.hatches=Array.from({length:m.units},(_,i)=>rect(x0+i*w,y0,w,y1-y0));m.geometry=m.hatches.map((p,i)=>({layer:'DAYLIGHT_WINDOW',points:[[x0+(i+.5)*w,y0],[x0+(i+.5)*w,y0-1000]],unitIndex:i}));}placed=[];layoutPlaza=null;draw();report()}
+'use strict';const $=id=>document.getElementById(id);let site,limit,mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,layoutConstraints=null,scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;siteReview=null;$('regionChoice').hidden=true;$('load').textContent='대지 적용';unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];for(const m of mods){const [x0,y0,x1,y1]=bounds(m.poly),w=(x1-x0)/m.units;m.hatches=Array.from({length:m.units},(_,i)=>rect(x0+i*w,y0,w,y1-y0));m.geometry=m.hatches.map((p,i)=>({layer:'DAYLIGHT_WINDOW',points:[[x0+(i+.5)*w,y0],[x0+(i+.5)*w,y0-1000]],unitIndex:i}));}placed=[];layoutPlaza=null;draw();report()}
 
 const ARC_TOLERANCE_MM = 1;
 
@@ -236,7 +247,13 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
   const boundaries = [], joins = [], details = [];
   const detailLayers = new Set(["CORE","STAIR","ELEVATOR","CORRIDOR","BALCONY","DAYLIGHT_WINDOW"]);
   function finish() {
-    if(entity?.hatch)entity=specialZoneLayer(entity.layer)?zoneHatchBoundary(entity):null;
+    if(entity?.hatch)entity=(openSitePaths||specialZoneLayer(entity.layer))?zoneHatchBoundary(entity):null;
+    if(openSitePaths&&entity?.line&&entity.line.every(p=>p.every(Number.isFinite))&&
+       Math.abs(entity.line[0][2]-entity.line[1][2])<=SITE_JOIN_MM){
+      entity.vertices=entity.line.map(([x,y])=>({x,y,bulge:0}));
+      entity.normal=[0,0,1];
+      entity.elevation=entity.line[0][2];
+    }
     if(entity?.layerTable)layerStyles.set(entity.layer.toUpperCase(),entity);
     else if (entity?.blockHeader) {
       block = entity;
@@ -275,7 +292,7 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
       if ((section === 'ENTITIES' || block) && value === 'LWPOLYLINE') {
         entity = {layer: '', vertices: [], closed: false, paper: false, normal: [0, 0, 1]};
       }
-      if (section === 'ENTITIES' && value === 'LINE') {
+      if ((section === 'ENTITIES'||(openSitePaths&&block)) && value === 'LINE') {
         entity = {layer: '', line: [[NaN, NaN, 0], [NaN, NaN, 0]], paper: false};
       }
     }
@@ -434,7 +451,6 @@ function boundaryPolygon(boundary) {
 
 // Site-only topology reconstruction. Never bridge a missing limit segment.
 const SITE_JOIN_MM=0.01;
-let pendingRegion=null;
 const siteNear=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=SITE_JOIN_MM;
 function mergeSitePaths(items,layer){
   if(!items.length)throw Error(layer+' 레이어에 경계 객체가 없습니다.');
@@ -484,19 +500,6 @@ function splitSiteRegion(poly,path){
   if(parts.some(p=>p.length<3||!simpleOutline(p)||area(p)<=0)||Math.abs(parts.reduce((n,p)=>n+area(p),0)-area(poly))>Math.max(1,area(poly)*1e-8))return null;
   return {original:poly,parts};
 }
-function showRegionChoice(parcel,candidates,apply,note=''){
-  const panel=$('regionChoice'),sel=$('regionSelect'),svg=$('regionPreview');panel.hidden=false;
-  sel.replaceChildren(new Option('영역을 선택하세요',''),...candidates.map((p,i)=>new Option('영역 '+(i+1)+' · '+(area(p)/1e6).toFixed(2)+' ㎡',String(i))));
-  const [x0,y0,x1,y1]=bounds(parcel),k=Math.min(290/(x1-x0),230/(y1-y0));
-  const pts=p=>p.map(([x,y])=>`${15+(x-x0)*k},${245-(y-y0)*k}`).join(' ');
-  const ns='http://www.w3.org/2000/svg';svg.replaceChildren();
-  candidates.forEach((p,i)=>{const el=document.createElementNS(ns,'polygon');el.setAttribute('points',pts(p));el.setAttribute('fill',['#8bc6a5','#e9b477','#9eb8e1','#c5a9d9'][i%4]);el.setAttribute('stroke','#334155');el.style.cursor='pointer';el.onclick=()=>{sel.value=String(i);sel.onchange();};svg.append(el);});
-  sel.onchange=()=>{[...svg.children].forEach((el,i)=>el.setAttribute('opacity',sel.value===''||Number(sel.value)===i?'1':'.25'));$('regionApply').disabled=sel.value==='';};
-  sel.onchange();pendingRegion=apply;
-  $('regionApply').onclick=()=>{if(sel.value===''||!pendingRegion)return;const fn=pendingRegion;pendingRegion=null;panel.hidden=true;try{fn(candidates[Number(sel.value)]);}catch(e){invalidateSite(e.message);}};
-  $('boundaryStatus').textContent='대지 인식 완료 · 건축 가능 영역 선택 대기'+(note?' · '+note:'');$('runStatus').textContent='건축 가능 영역을 선택하고 확정하세요.';
-}
-
 function invalidateSite(message) {
   siteError = message;
   $('runStatus').textContent = message;
@@ -510,107 +513,258 @@ function invalidateSite(message) {
   report();
 }
 
-$('file').onchange = () => {
-  $('regionChoice').hidden=true; pendingRegion=null;
-  siteLoad++;
-  $('boundaryLayers').replaceChildren();
-  $('boundaryStatus').textContent = '';
-  invalidateSite('대지 적용을 눌러 선택한 DXF를 불러오세요.');
-};
+let siteReview=null;
+const siteName=layer=>/^A[-_ ]?SIT$|대지\s*경계|사업\s*구역\s*경계|^(?:SITE|PARCEL)(?:[-_ ]BOUNDARY)?$/i.test(layer);
+const limitName=layer=>/^A[-_ ]?SIT[-_ ]?LIM(?:I)?T$|건축\s*한계|^(?:BUILDABLE|BUILDING[-_ ]LIMIT)$/i.test(layer);
 
-$('load').onclick = async () => {
-  const request = ++siteLoad;
-  $('regionChoice').hidden=true; pendingRegion=null;
-  try {
-    const file = $('file').files[0];
-    if (!file) throw Error('DXF 파일을 선택하세요.');
-    invalidateSite('대지 DXF를 읽는 중입니다.');
-    let text;
-    if (typeof file.arrayBuffer === 'function') {
-      const data = await file.arrayBuffer();
-      try { text = new TextDecoder('utf-8',{fatal:true}).decode(data); }
-      catch { text = new TextDecoder('euc-kr').decode(data); }
-    } else text = await file.text();
-    if (request !== siteLoad) return;
-    const {boundaries, assumedMillimeters} = parseDXF(text,true,true);
-    const counts = new Map();
-    for (const {layer} of boundaries) counts.set(layer,(counts.get(layer)||0)+1);
-    $('boundaryLayers').replaceChildren(...[...counts].map(([layer,count])=>{
-      const option=document.createElement('option');
-      option.value=layer;
-      option.label=count+'개';
-      return option;
-    }));
-    $('boundaryStatus').textContent=counts.size ?
-      '경계 레이어: '+[...counts].slice(0,12).map(([name,count])=>name+' ('+count+')').join(', ')+
-      (counts.size>12?' 외 '+(counts.size-12)+'개':'') :
-      '닫힌 대지 경계를 찾지 못했습니다.';
-
-    const siteLayer=$('siteLayer').value.trim(), limitLayer=$('limitLayer').value.trim();
-    if(siteLayer.toUpperCase()===limitLayer.toUpperCase()) throw Error('대지 경계와 건축한계선 레이어를 각각 지정하세요.');
-    const getPaths=layer=>boundaries.filter(item=>item.layer.toUpperCase()===layer.toUpperCase());
-    const sitePaths=mergeSitePaths(getPaths(siteLayer),siteLayer);
-    if(sitePaths.length!==1 || !sitePaths[0].closed) throw Error('대지경계는 하나의 폐합 영역이어야 합니다.');
-    const nextSite=sitePaths[0].points;
-    const limitItems=getPaths(limitLayer).filter(item=>{
-      const points=boundaryPolygon(item);
-      if(item.closed)return distance(nextSite,points)<=SITE_JOIN_MM;
-      if(points.some(point=>inside(point,nextSite)))return true;
-      return points.slice(1).some((end,i)=>edges(nextSite).some(([a,b])=>
-        proper(points[i],end,a,b)||pd(points[i],a,b)<=SITE_JOIN_MM||pd(end,a,b)<=SITE_JOIN_MM));
-    });
-    const limitPaths=mergeSitePaths(limitItems,limitLayer);
-    const closedPaths=limitPaths.filter(path=>path.closed&&covers(nextSite,path.points));
-    let candidates=[nextSite],needsChoice=false;
-    if(closedPaths.length){
-      candidates=closedPaths.map(path=>path.points);
-      needsChoice=limitPaths.length>1;
-    }else{
-      if(limitPaths.some(p=>p.closed))throw Error('건축한계선이 대지 밖에 있습니다.');
-      for(const path of limitPaths){
-        const splits=candidates.map(p=>splitSiteRegion(p,path.points)).filter(Boolean);
-        if(splits.length!==1) throw Error('건축한계선이 대지경계에 정확히 연결되지 않거나 교차 구조가 복잡합니다. 원본을 확인하세요.');
-        const split=splits[0]; candidates=candidates.flatMap(p=>p===split.original?split.parts:[p]);
-      }
-    }
-    const applyRegion=(nextLimit)=>{
-    if(request!==siteLoad)return;
-    site=nextSite; limit=nextLimit;
-    const asBoundary=(p,layer)=>({layer,closed:true,normal:[0,0,1],vertices:p.map(([x,y])=>({x,y,bulge:0}))});
-    const originalSite=getPaths(siteLayer);
-    const originalLimit=limitItems.filter(item=>item.closed&&covers(nextSite,boundaryPolygon(item)));
-    const matchingLimit=originalLimit.find(item=>{
-      const points=boundaryPolygon(item).filter((p,i,a)=>!i||!siteNear(p,a[i-1]));
-      return points.length===limit.length&&points.every((p,i)=>siteNear(p,limit[i]));
-    });
-    const preserve=(items,p,layer)=>items.length===1&&items[0].closed?items[0]:asBoundary(p,layer);
-    dxfBoundaries=[preserve(originalSite,site,siteLayer),matchingLimit??asBoundary(limit,limitLayer+'_BUILDABLE')];
-    const seen=new Set();
-    const zoneColors=['#dfc472','#9dbba0','#bda0cc','#90b6cf'];
-    const layerColors=new Map();
-    siteZones=boundaries.filter(item=>item.closed&&specialZoneLayer(item.layer)).flatMap(item=>{
-      let polygon;
-      try{polygon=boundaryPolygon(item)}catch{return []}
-      const key=item.layer+':'+polygon.map(([x,y])=>Math.round(x/10)+','+Math.round(y/10)).sort().join('|');
-      if(seen.has(key)||distance(site,polygon)>0)return [];
+function collectSitePaths(boundaries){
+  const byLayer=new Map(),seen=new Set();
+  for(const entity of boundaries){
+    let points;
+    try{points=boundaryPolygon(entity).filter((p,i,all)=>!i||!siteNear(p,all[i-1]));}catch{continue;}
+    if(points.length<2)continue;
+    const closed=entity.closed||siteNear(points[0],points.at(-1));
+    if(closed&&siteNear(points[0],points.at(-1)))points.pop();
+    if(closed&&points.length<3)continue;
+    if(closed){
+      const key=entity.layer+'|'+points.map(p=>p.map(n=>Math.round(n/SITE_JOIN_MM)).join(',')).sort().join('|');
+      if(seen.has(key))continue;
       seen.add(key);
-      if(!layerColors.has(item.layer))layerColors.set(item.layer,item.color||zoneColors[layerColors.size%zoneColors.length]);
-      return [{layer:item.layer,polygon,color:layerColors.get(item.layer),pattern:item.pattern}];
-    });
-    renderZoneRules();
-    renderRegulationCandidates();
-    siteError = '';
-    $('runStatus').textContent = '';
-    $('boundaryStatus').textContent = '대지 적용 완료'+(assumedMillimeters ? ' · mm 가정' : '');
-    draw();
-    report();
-    };
-    if(candidates.length===1&&!needsChoice)applyRegion(candidates[0]);
-    else showRegionChoice(nextSite,candidates,applyRegion,needsChoice?'혼재된 한계선 중 대지 안의 닫힌 영역만 후보로 표시합니다.':'');
-  } catch (error) {
-    if (request === siteLoad) invalidateSite(error.message);
+    }
+    if(!byLayer.has(entity.layer))byLayer.set(entity.layer,{closed:[],open:[]});
+    const entry={layer:entity.layer,points,closed,source:entity.closed?entity:null};
+    byLayer.get(entity.layer)[closed?'closed':'open'].push(entry);
   }
+  const paths=[];
+  for(const [layer,{closed,open}] of byLayer){
+    paths.push(...closed);
+    if(open.length>1&&open.length<=1000){
+      try{
+        const items=open.map(path=>({layer,normal:[0,0,1],vertices:path.points.map(([x,y])=>({x,y,bulge:0}))}));
+        paths.push(...mergeSitePaths(items,layer).map(p=>({...p,layer,source:null})));
+        continue;
+      }catch{}
+    }
+    paths.push(...open);
+  }
+  return paths.map((path,id)=>({...path,id,box:bounds(path.points),area:path.closed?area(path.points):0}));
+}
+
+function siteLimitCandidates(parcel,paths){
+  const [x0,y0,x1,y1]=parcel.box;
+  const relevant=paths.filter(path=>path!==parcel&&!specialZoneLayer(path.layer)&&
+    path.box[2]>=x0-SITE_JOIN_MM&&path.box[0]<=x1+SITE_JOIN_MM&&path.box[3]>=y0-SITE_JOIN_MM&&path.box[1]<=y1+SITE_JOIN_MM);
+  const closed=relevant.filter(path=>path.closed&&path.area>0&&path.area<parcel.area&&covers(parcel.points,path.points));
+  const open=relevant.filter(path=>!path.closed);
+  const cuts=[];
+  let regions=[parcel.points];
+  for(const path of open.sort((a,b)=>Number(limitName(b.layer))-Number(limitName(a.layer)))){
+    const splits=regions.map(p=>splitSiteRegion(p,path.points)).filter(Boolean);
+    if(splits.length!==1)continue;
+    regions=regions.flatMap(p=>p===splits[0].original?splits[0].parts:[p]);
+    cuts.push(path);
+  }
+  const splitRegions=cuts.length?regions.map(points=>({layer:cuts.map(p=>p.layer).filter((v,i,a)=>a.indexOf(v)===i).join(' / '),
+    points,area:area(points),source:null,split:true})):[];
+  const referenceOpen=open.filter(path=>limitName(path.layer)||cuts.includes(path));
+  return {choices:[...closed,...splitRegions],open:referenceOpen};
+}
+
+function chooseSiteZones(parcel,limit,paths){
+  const [x0,y0,x1,y1]=parcel.box;
+  return paths.filter(path=>{
+    if(!path.closed||path===parcel||path===limit||path.area<=0||path.area>=parcel.area)return false;
+    const [a,b,c,d]=path.box;
+    if(c<x0||a>x1||d<y0||b>y1)return false;
+    return specialZoneLayer(path.layer)?distance(parcel.points,path.points)===0:
+      a>=x0&&b>=y0&&c<=x1&&d<=y1&&covers(parcel.points,path.points);
+  });
+}
+
+function applySiteReview(review){
+  if(review!==siteReview)return;
+  const {parcel,limit:chosen,zones,assumedMillimeters}=review;
+  const asBoundary=(record,layer)=>record.source??{layer,closed:true,normal:[0,0,1],
+    vertices:record.points.map(([x,y])=>({x,y,bulge:0}))};
+  const previousCaps=new Map([...new Set(siteZones.map(z=>z.layer))].map((layer,i)=>[layer,$('zoneFloor'+i)?.value??'']));
+  site=parcel.points;
+  limit=chosen.points;
+  dxfBoundaries=[asBoundary(parcel,parcel.layer),asBoundary(chosen,chosen.split?'BUILDABLE':chosen.layer)];
+  const colors=['#8c50b8','#668c56','#4a8398','#bb8650'];
+  const layerColors=new Map();
+  siteZones=zones.map(zone=>{
+    if(!layerColors.has(zone.layer))layerColors.set(zone.layer,zone.source?.color||colors[layerColors.size%colors.length]);
+    return {layer:zone.layer,polygon:zone.points,color:layerColors.get(zone.layer),pattern:zone.source?.pattern};
+  });
+  placed=[];
+  layoutPlaza=null;
+  renderZoneRules();
+  [...layerColors.keys()].forEach((layer,i)=>{$('zoneFloor'+i).value=previousCaps.get(layer)??'';});
+  renderRegulationCandidates();
+  siteError='';
+  $('runStatus').textContent='';
+  $('boundaryStatus').textContent='대지 적용 완료'+(assumedMillimeters?' · mm 가정':'');
+  $('regionChoice').hidden=true;
+  $('load').textContent='경계 다시 선택';
+  draw();
+  report();
+}
+
+function siteStep(review,stage){
+  review.stage=stage;
+  review.page=0;
+  if(stage===0)review.selected=review.parcelCandidates.indexOf(review.parcel);
+  if(stage===1){
+    review.limits=siteLimitCandidates(review.parcel,review.paths);
+    review.selected=review.limits.choices.findIndex(p=>p===review.limit||p.split&&review.limit?.split&&
+      p.points.length===review.limit.points.length&&p.points.every((q,i)=>siteNear(q,review.limit.points[i])));
+  }
+  if(stage===2){
+    review.zoneCandidates=chooseSiteZones(review.parcel,review.limit,review.paths)
+      .sort((a,b)=>Number(specialZoneLayer(b.layer))-Number(specialZoneLayer(a.layer))||b.area-a.area);
+    review.zones??=review.zoneCandidates.filter(p=>specialZoneLayer(p.layer));
+    review.selected=-1;
+  }
+  renderSiteReview(review);
+}
+
+function renderSiteReview(review){
+  const {stage,parcel}=review, panel=$('regionChoice'),select=$('regionSelect'),svg=$('regionPreview');
+  const records=stage===0?review.parcelCandidates:stage===1?review.limits.choices:review.zoneCandidates;
+  const pageSize=32, first=review.page*pageSize;
+  const pageRecords=records.slice(first,first+pageSize);
+  const name=['대지경계','건축 가능 영역','특수영역'][stage];
+  panel.hidden=false;
+  $('regionTitle').textContent=(stage+1)+'. '+name;
+  $('regionHelp').textContent=stage===2?'특수영역을 클릭해 추가하거나 해제하세요.':
+    stage===1&&!records.length?'선택할 수 있는 영역이 없습니다. 열린 선의 끝점이 대지경계에 닿는지 확인하세요.':
+      '도면 또는 목록에서 '+name+'을 선택하세요.';
+  $('regionBack').hidden=stage===0;
+  $('regionEarlier').disabled=review.page===0;
+  $('regionLater').disabled=first+pageSize>=records.length;
+  $('regionPages').hidden=records.length<=pageSize;
+  $('regionPage').textContent=(first+1)+'–'+Math.min(first+pageSize,records.length)+' / '+records.length;
+  $('regionApply').textContent=stage===2?'대지 확정':'다음';
+  $('regionApply').disabled=stage!==2&&review.selected<0;
+  $('zonePick').hidden=stage!==2;
+  $('zonePick').disabled=review.selected<0;
+  $('regionPicked').textContent=stage===2?'선택 '+review.zones.length+'개'+(review.zones.length?' · '+[...new Set(review.zones.map(z=>z.layer))].join(', '):''):'';
+  const label=(p,i)=>(i+1)+'. '+p.layer+(p.split?' · 열린 선 분할':'')+' · '+(p.area/1e6).toLocaleString('ko-KR',{maximumFractionDigits:1})+'㎡';
+  select.replaceChildren(new Option(name+' 선택',''),...pageRecords.map((p,i)=>new Option(label(p,i+first),i+first)));
+  select.value=String(review.selected);
+  if(select.selectedIndex<0)select.value='';
+  const focus=stage===0?pageRecords.flatMap(p=>[[p.box[0],p.box[1]],[p.box[2],p.box[3]]]):parcel.points;
+  const [x0,y0,x1,y1]=focus.length?bounds(focus):[0,0,1,1];
+  const k=Math.min(294/Math.max(1,x1-x0),234/Math.max(1,y1-y0));
+  const pts=p=>p.map(([x,y])=>[160+(x-(x0+x1)/2)*k,130-(y-(y0+y1)/2)*k].join(',')).join(' ');
+  function plot(points,closed,{fill='none',stroke='#6d7a85',width='1',opacity='1',index}={}){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',closed?'polygon':'polyline');
+    el.setAttribute('points',pts(points));
+    el.setAttribute('fill',fill);
+    el.setAttribute('stroke',stroke);
+    el.setAttribute('stroke-width',width);
+    el.setAttribute('fill-opacity',opacity);
+    if(index!==undefined){
+      el.style.cursor='pointer';
+      el.onclick=()=>{
+        review.selected=index;
+        if(stage===2)toggleZone(index);
+        else renderSiteReview(review);
+      };
+      const title=document.createElementNS(el.namespaceURI,'title');
+      title.textContent=label(records[index],index);
+      el.append(title);
+    }
+    svg.append(el);
+  }
+  function toggleZone(index){
+    const candidate=records[index];
+    if(review.zones.includes(candidate))review.zones=review.zones.filter(p=>p!==candidate);
+    else if(simpleOutline(candidate.points))review.zones.push(candidate);
+    else {$('regionHelp').textContent='자기교차 영역입니다. 다른 후보를 선택하세요.';return;}
+    renderSiteReview(review);
+  }
+  svg.replaceChildren();
+  if(stage>0)plot(parcel.points,true,{stroke:'#465a6b',width:'1.5'});
+  if(stage===2)plot(review.limit.points,true,{stroke:'#207d83',fill:'#d5ece8'});
+  const colors=['#52a9ac','#c79952','#9b78bc','#6b9b6e'];
+  [...pageRecords].map((p,i)=>({p,index:i+first})).sort((a,b)=>b.p.area-a.p.area).forEach(({p,index})=>{
+    const active=stage===2?review.zones.includes(p):review.selected===index;
+    plot(p.points,true,{fill:active?'#28a4a6':colors[index%colors.length],stroke:active?'#14646b':'#63768b',
+      width:active?'2.2':'1',opacity:active?'.53':'.20',index});
+  });
+  if(stage===1)for(const path of review.limits.open)plot(path.points,false,{stroke:'#b36237',width:'1.3'});
+  $('boundaryStatus').textContent=name+' 확인 대기';
+  select.onchange=()=>{
+    review.selected=select.value===''?-1:Number(select.value);
+    renderSiteReview(review);
+  };
+  $('regionEarlier').onclick=()=>{review.page--;renderSiteReview(review);};
+  $('regionLater').onclick=()=>{review.page++;renderSiteReview(review);};
+  $('regionBack').onclick=()=>siteStep(review,stage-1);
+  $('zonePick').onclick=()=>{if(review.selected>=0)toggleZone(review.selected);};
+  $('regionApply').onclick=()=>{
+    if(stage===2){applySiteReview(review);return;}
+    const record=records[review.selected];
+    if(!record)return;
+    if(stage===0){
+      if(!simpleOutline(record.points)){$('regionHelp').textContent='자기교차 경계입니다. 다른 후보를 선택하세요.';return;}
+      if(review.parcel!==record){review.limit=null;review.zones=null;}
+      review.parcel=record;
+    }else{
+      if(!simpleOutline(record.points)){$('regionHelp').textContent='자기교차 경계입니다. 다른 후보를 선택하세요.';return;}
+      if(review.limit!==record)review.zones=null;
+      review.limit=record;
+    }
+    siteStep(review,stage+1);
+  };
+}
+
+$('file').onchange=()=>{void loadSiteReview();};
+$('load').onclick=()=>{
+  if(siteReview&&siteReview.file===$('file').files[0])siteStep(siteReview,0);
+  else void loadSiteReview();
 };
+
+async function loadSiteReview(){
+  const request=++siteLoad,file=$('file').files[0];
+  siteReview=null;
+  $('regionChoice').hidden=true;
+  $('load').textContent='대지 적용';
+  $('boundaryStatus').textContent='';
+  if(!file){invalidateSite('DXF 파일을 선택하세요.');return;}
+  try{
+    invalidateSite('대지 DXF를 읽는 중입니다.');
+    const data=await file.arrayBuffer();
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(data);}
+    catch{text=new TextDecoder('euc-kr').decode(data);}
+    if(request!==siteLoad)return;
+    const {boundaries,assumedMillimeters}=parseDXF(text,true,true);
+    const paths=collectSitePaths(boundaries);
+    const parcelCandidates=paths.filter(p=>p.closed&&p.area>0);
+    parcelCandidates.sort((a,b)=>Number(siteName(b.layer))-Number(siteName(a.layer))||b.area-a.area||a.id-b.id);
+    if(!parcelCandidates.length)throw Error('닫힌 대지경계 후보를 찾지 못했습니다.');
+    const review={file,paths,parcelCandidates,assumedMillimeters};
+    siteReview=review;
+    const preferred=parcelCandidates.filter(p=>siteName(p.layer));
+    if(preferred.length===1&&simpleOutline(preferred[0].points)){
+      review.parcel=preferred[0];
+      const {choices,open}=siteLimitCandidates(review.parcel,paths);
+      const standard=choices.filter(p=>limitName(p.layer)&&!p.split);
+      if(standard.length===1&&!open.length&&simpleOutline(standard[0].points)){
+        review.limit=standard[0];
+        review.zones=chooseSiteZones(review.parcel,review.limit,paths).filter(p=>specialZoneLayer(p.layer));
+        applySiteReview(review);
+        return;
+      }
+      siteStep(review,1);
+    }else siteStep(review,0);
+    $('runStatus').textContent='대지 DXF의 영역을 선택하고 확정하세요.';
+  }catch(error){
+    if(request===siteLoad){$('boundaryStatus').textContent=error.message;invalidateSite(error.message);}
+  }
+}
 const JOIN_TOLERANCE_MM = 0.00001;
 const samePoint = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= JOIN_TOLERANCE_MM;
 
@@ -2458,8 +2612,7 @@ $('applyBuildingEdit').onclick=()=>{
 $('closeBuildingEdit').onclick=()=>$('buildingEditor').close();
 $('buildingEditor').onclose=()=>{editContext=null};
 
-let guideVersion=0,contextVersion=0,projectLocations=[],projectContext=null;
-const contextRadius=500;
+let guideVersion=0,projectLocations=[];
 
 function projectAddresses(text){
   const addresses=parseProjectAddresses(text);
@@ -2485,21 +2638,16 @@ function selectedProjectLocation(){
 
 function updateProjectLocation(){
   const record=selectedProjectLocation();
-  $('loadProjectContext').disabled=!record||!$('vworldKey').value.trim();
   if(record)$('projectLocationStatus').textContent=record.address+' · '+record.page+'쪽';
 }
 
 $('projectPdf').onchange=async()=>{
   const version=++guideVersion;
-  ++contextVersion;
   const file=$('projectPdf').files[0],status=$('projectLocationStatus'),select=$('projectAddress');
   projectLocations=[];
-  projectContext=null;
   select.replaceChildren();
   $('projectCandidates').hidden=true;
-  $('projectContextStatus').textContent='';
   updateProjectLocation();
-  refreshModel();
   if(!file){status.textContent='';return;}
   status.textContent='PDF에서 사업 위치를 읽는 중입니다.';
   try{
@@ -2521,116 +2669,12 @@ $('projectPdf').onchange=async()=>{
     if(projectLocations.length>1)select.selectedIndex=-1;
     status.textContent='사업 위치 후보를 선택하세요.';
     updateProjectLocation();
-    if(selectedProjectLocation()&&$('vworldKey').value.trim())void loadProjectContext();
   }catch{
     if(version===guideVersion)status.textContent='지침서 PDF를 읽지 못했습니다.';
   }
 };
 
-$('projectAddress').onchange=()=>{
-  ++contextVersion;
-  projectContext=null;
-  $('projectContextStatus').textContent='';
-  updateProjectLocation();
-  refreshModel();
-  if(!$('loadProjectContext').disabled)void loadProjectContext();
-};
-$('vworldKey').oninput=()=>{
-  ++contextVersion;
-  $('projectContextStatus').textContent='';
-  updateProjectLocation();
-};
-$('loadProjectContext').onclick=loadProjectContext;
-
-function vworldRequest(key,params){
-  const id='vworld_'+crypto.randomUUID().replaceAll('-','');
-  const query=new URLSearchParams({...params,key,domain:location.origin,version:'2.0',format:'json',callback:id});
-  return new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    const timeout=setTimeout(()=>finish(),12000);
-    function finish(data){
-      clearTimeout(timeout);
-      script.remove();
-      delete window[id];
-      if(data?.response)resolve(data.response);
-      else reject(Error('브이월드 응답을 받지 못했습니다. 인증키와 등록 도메인을 확인하세요.'));
-    }
-    window[id]=finish;
-    script.onerror=()=>finish();
-    script.onload=()=>{if(window[id])finish();};
-    script.src='https://api.vworld.kr/req/'+params.service+'?'+query;
-    document.head.append(script);
-  });
-}
-
-function contextBuildings(features,longitude,latitude){
-  const metres=Math.PI*6378137/180,east=metres*Math.cos(latitude*Math.PI/180);
-  return features.flatMap(feature=>{
-    const {geometry,properties={}}=feature;
-    const rings=geometry?.type==='Polygon'?[geometry.coordinates]:geometry?.type==='MultiPolygon'?geometry.coordinates:[];
-    const height=Number(properties.height??properties.bd_hgt);
-    const floors=Number(properties.grnd_flr??properties.grnd_flr_cnt);
-    const measured=height>0&&height<=400;
-    const size=measured?height:floors>0&&floors<=100?floors*3:6;
-    return rings.flatMap(([outer,...holes])=>{
-      if(!Array.isArray(outer))return [];
-      const project=ring=>{
-        const local=ring.map(([x,y])=>[(x-longitude)*east,(y-latitude)*metres]);
-        if(local.length>1&&local[0][0]===local.at(-1)[0]&&local[0][1]===local.at(-1)[1])local.pop();
-        return local;
-      };
-      const polygon=project(outer);
-      if(polygon.length<3||polygon.some(p=>!p.every(Number.isFinite))||area(polygon)<.1)return [];
-      if(!inside([0,0],polygon)&&edges(polygon).every(([a,b])=>pd([0,0],a,b)>contextRadius))return [];
-      return [{polygon,holes:holes.map(project).filter(r=>r.length>=3&&r.every(p=>p.every(Number.isFinite))),height:size,estimated:!measured}];
-    });
-  });
-}
-
-async function loadProjectContext(){
-  const record=selectedProjectLocation(),key=$('vworldKey').value.trim(),status=$('projectContextStatus');
-  if(!record||!key)return;
-  const version=++contextVersion;
-  $('loadProjectContext').disabled=true;
-  status.textContent='위치 좌표를 조회하는 중입니다.';
-  try{
-    const geocode=await vworldRequest(key,{service:'address',request:'getcoord',type:'parcel',crs:'EPSG:4326',address:record.address,refine:'false',simple:'true'});
-    if(version!==contextVersion)return;
-    const point=geocode.result?.point;
-    const longitude=Number(point?.x),latitude=Number(point?.y);
-    if(geocode.status!=='OK'||!(longitude>=124&&longitude<=132&&latitude>=32&&latitude<=39))
-      throw Error('지번 좌표를 확인하지 못했습니다. 인증키와 브이월드 등록 도메인을 확인하세요.');
-    projectContext={longitude,latitude,buildings:[]};
-    refreshModel();
-    const metres=Math.PI*6378137/180;
-    const dy=contextRadius/metres,dx=dy/Math.cos(latitude*Math.PI/180);
-    const geomFilter='BOX('+[longitude-dx,latitude-dy,longitude+dx,latitude+dy].join(',')+')';
-    status.textContent='위치 확인 · 반경 500m 건물을 조회하는 중입니다.';
-    const features=[];
-    let partial=false;
-    for(let page=1;page<=12;page++){
-      const data=await vworldRequest(key,{service:'data',request:'GetFeature',data:'LT_C_SPBD',geomFilter,
-        crs:'EPSG:4326',geometry:'true',attribute:'true',size:'100',page:String(page)});
-      if(version!==contextVersion)return;
-      if(data.status==='NOT_FOUND')break;
-      const items=data.result?.featureCollection?.features;
-      if(data.status!=='OK'||!Array.isArray(items))throw Error('주변 건물 데이터를 조회하지 못했습니다. 브이월드 2D 데이터 API 권한을 확인하세요.');
-      features.push(...items);
-      if(items.length<100||(Number(data.page?.total)>0&&page>=Number(data.page.total)))break;
-      partial=page===12;
-    }
-    const buildings=contextBuildings(features,longitude,latitude);
-    projectContext={longitude,latitude,buildings};
-    const coordinates=latitude.toFixed(6)+', '+longitude.toFixed(6);
-    status.textContent=coordinates+' · 브이월드 반경 500m 건물 '+buildings.length+'개 외곽'+
-      (partial?' · 일부만 조회됨':'')+(buildings.some(b=>b.estimated)?' · 추정 높이 포함':'');
-    refreshModel();
-  }catch(error){
-    if(version===contextVersion)status.textContent=error.message;
-  }finally{
-    if(version===contextVersion)updateProjectLocation();
-  }
-}
+$('projectAddress').onchange=updateProjectLocation;
 
 let modelViewer=null,modelViewerLoad=null;
 let modelUpdate=0;
@@ -2659,10 +2703,9 @@ async function refreshModel() {
     if(update!==modelUpdate)return;
     host.hidden=false;
     modelViewer.show({parcel:site,buildable:limit,zones:siteZones,plaza:layoutPlaza,buildings:placed,
-      storyHeight:Number($('height').value),context:projectContext});
+      storyHeight:Number($('height').value)});
     message.textContent=placed.some(building=>building.m.referenceOnly)?
       '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
-    if(projectContext?.buildings.length)message.textContent+=' · 브이월드 주변 건물 · 평탄 지면 · 대표 지번 중심 임시 배치';
     $('showRender').disabled=false;
   }catch{
     if(update!==modelUpdate)return;
@@ -2698,7 +2741,7 @@ function readSunControls(){
   if(manual)return {azimuth:Number($('sunAzimuth').value),altitude:Number($('sunAltitude').value)};
   const date=$('sunDate').valueAsDate;
   // Representative South Korean location (Suwon), used for every site.
-  return date?solarPosition(date,minutes,projectContext?.latitude??37.28,projectContext?.longitude??127.01):null;
+  return date?solarPosition(date,minutes,37.28,127.01):null;
 }
 
 async function createModelViewer(host) {
@@ -2824,7 +2867,7 @@ async function createModelViewer(host) {
     render();
   }
 
-  function show({parcel,buildable,zones,plaza,buildings,storyHeight,context}){
+  function show({parcel,buildable,zones,plaza,buildings,storyHeight}){
     clear();
     const [x0,y0,x1,y1]=bounds(parcel);
     const cx=(x0+x1)/2,cy=(y0+y1)/2;
@@ -2854,11 +2897,9 @@ async function createModelViewer(host) {
       mesh.position.y=y;
       group.add(mesh);
     }
-    function volume(poly,bottom,top,color,holes=[]){
+    function volume(poly,bottom,top,color){
       if(top<=bottom||poly.length<3||area(poly)<1)return;
-      const footprint=shape(poly);
-      footprint.holes=holes.map(shape);
-      const geometry=new THREE.ExtrudeGeometry(footprint,{depth:top-bottom,bevelEnabled:false});
+      const geometry=new THREE.ExtrudeGeometry(shape(poly),{depth:top-bottom,bevelEnabled:false});
       const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.86}));
       mesh.rotation.x=-Math.PI/2;
       mesh.position.y=bottom;
@@ -2868,20 +2909,6 @@ async function createModelViewer(host) {
       mesh.add(edge);
       group.add(mesh);
       highest=Math.max(highest,top);
-    }
-    let shadowArea=parcel;
-    if(context?.buildings.length){
-      const localToCad=([x,y])=>[cx+x*1000,cy+y*1000];
-      const radius=contextRadius*1000;
-      shadowArea=rect(cx-radius,cy-radius,2*radius,2*radius);
-      surface(shadowArea,-.03,'#d9dfe1');
-      for(const item of context.buildings){
-        const polygon=item.polygon.map(localToCad);
-        const [a,b,c,d]=bounds(polygon);
-        if(c>=x0&&a<=x1&&d>=y0&&b<=y1&&distance(polygon,parcel)<=0)continue;
-        volume(polygon,0,item.height,'#a8b2bb',item.holes.map(ring=>ring.map(localToCad)));
-      }
-      frameSize=Math.max(frameSize,contextRadius*2);
     }
     surface(parcel,0,'#d8e1d6');
     outline(parcel,.07,'#445761');
@@ -2894,7 +2921,7 @@ async function createModelViewer(host) {
       surface(plaza.polygon,.08,'#bdcfac');
       outline(plaza.polygon,.13,'#718568');
     }
-    groundShadow=new THREE.Mesh(new THREE.ShapeGeometry(shape(shadowArea)),
+    groundShadow=new THREE.Mesh(new THREE.ShapeGeometry(shape(parcel)),
       new THREE.ShadowMaterial({opacity:.36,depthWrite:false}));
     groundShadow.rotation.x=-Math.PI/2;
     groundShadow.position.y=.14+zones.length*.012;
