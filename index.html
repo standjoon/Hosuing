@@ -54,14 +54,18 @@ button:disabled{cursor:default;opacity:.55}
 
 .model-panel{margin-top:14px;border:1px solid #d4dce3;border-radius:8px;background:#fff;padding:12px}
 .model-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#solarPanel{margin:10px 0;padding:10px 12px;border:1px solid #dbe2e8;border-radius:6px;background:#f6f8fa}
-.solar-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px 12px;margin:8px 0}
+#solarPanel{position:absolute;z-index:1;right:12px;bottom:12px;width:min(254px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px 12px;border:1px solid #ffffff20;border-radius:12px;background:#24282e;color:#f4f5f6;box-shadow:0 8px 22px #11182038;color-scheme:dark}
+#solarPanel summary{cursor:pointer;font-size:14px;font-weight:750;color:#fee500}
+.solar-fields{display:grid;gap:6px;margin:8px 0}
 .solar-fields[hidden]{display:none}
-.solar-fields label{margin:0}
-.solar-fields input,.solar-fields select{margin:3px 0 0}
-.solar-presets{display:flex;flex-wrap:wrap;gap:6px}
-.solar-presets button{width:auto;margin:0;padding:5px 10px}
-#solarPanel output{font-size:12px;color:#405363}
+.solar-fields label{margin:0;color:#e0e4e8;font-size:12px}
+.solar-fields input,.solar-fields select{display:block;margin:3px 0 0}
+.solar-fields select,.solar-fields input[type=date]{padding:5px 7px;background:#343941;border-color:#59626c;color:#f4f5f6}
+.solar-fields input[type=range]{accent-color:#fee500;padding:0;border:0;background:transparent}
+.solar-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.solar-presets button{width:100%;margin:0;padding:5px 2px;background:#343941;border-color:#59626c;color:#f4f5f6;font-size:12px}
+.solar-presets button:hover{border-color:#fee500;color:#fee500}
+#solarPanel output{font-size:12px;color:#d6dce2}
 .model-heading h2{font-size:16px;margin:0}
 .model-heading button{width:auto;margin:0}
 .model-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -75,8 +79,8 @@ button:disabled{cursor:default;opacity:.55}
 .render-switch:has(input:disabled){opacity:.5;cursor:default}
 @media(prefers-reduced-motion:reduce){.render-track::before{transition:none}}
 .model-hint,#modelMessage{font-size:12px;color:#526372;margin:6px 0}
-#modelViewport{height:clamp(360px,62vh,650px);overflow:hidden;border:1px solid #dbe2e8;border-radius:6px;touch-action:none}
-#modelViewport canvas{display:block;width:100%;height:100%;margin:0;border:0;cursor:grab}
+#modelViewport{position:relative;height:clamp(360px,62vh,650px);overflow:hidden;border:1px solid #dbe2e8;border-radius:6px}
+#modelViewport canvas{display:block;width:100%;height:100%;margin:0;border:0;cursor:grab;touch-action:none}
 #modelViewport canvas:active{cursor:grabbing}
 
 #buildingEditor{width:min(520px,calc(100% - 24px));max-height:85dvh;border:1px solid #9baab5;border-radius:9px;padding:18px;color:#182735}
@@ -102,7 +106,7 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.36 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.37 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -141,8 +145,9 @@ button:disabled{cursor:default;opacity:.55}
 <p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
 <p id="modelMessage" role="status"></p>
 <small id="renderStatus" role="status" hidden></small>
-<section id="solarPanel" aria-label="햇빛과 그림자" hidden>
-<div class="model-heading"><h2>햇빛과 그림자</h2></div>
+<div id="modelViewport" hidden>
+<details id="solarPanel" open hidden>
+<summary>햇빛과 그림자</summary>
 <div class="solar-fields">
 <label>조절 방식<select id="sunMode"><option value="clock">날짜·시간</option><option value="manual">각도 직접 조절</option></select></label>
 </div>
@@ -157,8 +162,8 @@ button:disabled{cursor:default;opacity:.55}
 <label>고도<input id="sunAltitude" type="range" min="-10" max="90" value="35"></label>
 </div>
 <output id="sunReading"></output>
-</section>
-<div id="modelViewport" hidden></div>
+</details>
+</div>
 </section>
 <dialog id="buildingEditor" aria-labelledby="editBuildingTitle">
 <h2 id="editBuildingTitle"></h2><p id="editBuildingSummary"></p>
