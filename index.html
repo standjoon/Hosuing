@@ -1,11 +1,11 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공동주택 규모검토 LAB</title><style>
-*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px;font-weight:700}header small{font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0;font-weight:700}section{padding:20px;min-width:0}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#regulationStatus{white-space:pre-wrap}#regulationRules{max-height:22rem;overflow:auto;padding-left:22px}#regulationRules li{margin-bottom:14px}#regulationRules li p{margin:4px 0;overflow-wrap:anywhere}#regulationRules input{width:auto;margin-right:5px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap} @media(max-width:760px){main{display:block}canvas{height:400px}}
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>공동주택 규모검토 LAB</title><link href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css" rel="stylesheet"><style>
+*{box-sizing:border-box}body{margin:0;font:14px NanumSquare,system-ui,sans-serif;background:#eef1f4;color:#182735}header{background:#182735;color:white;padding:18px 24px;font-size:20px}header small{font-family:NanumSquare,system-ui,sans-serif;font-size:12px;color:#aab9c7;margin-left:12px}main{display:grid;grid-template-columns:290px 1fr;min-height:90vh}aside{background:white;padding:20px;border-right:1px solid #d4dce3}label{display:block;margin:12px 0 4px;color:#526372;font-size:12px}input,select,button{font:inherit;width:100%;padding:9px;border:1px solid #ccd5dd;border-radius:5px;background:white}button{cursor:pointer;margin-top:8px}button.primary{background:#205b73;color:white;border:0}section{padding:20px;min-width:0}canvas{width:100%;height:560px;background:#fff;border:1px solid #d4dce3;margin-top:14px;touch-action:none}p{line-height:1.6}small{color:#687986}table{width:100%;border-collapse:collapse;background:white}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4e9ed}#regulationStatus{white-space:pre-wrap}#regulationRules{max-height:22rem;overflow:auto;padding-left:22px}#regulationRules li{margin-bottom:14px}#regulationRules li p{margin:4px 0;overflow-wrap:anywhere}#regulationRules input{width:auto;margin-right:5px}#unitStatus,#boundaryStatus,#runStatus{white-space:pre-wrap} @media(max-width:760px){main{display:block}canvas{height:400px}}
 
 
 main{grid-template-columns:300px minmax(0,1fr)}
 aside{padding:16px;background:#f5f7f9}
 .settings-group{padding:14px;margin:0 0 12px;background:#fff;border:1px solid #dbe2e8;border-radius:8px}
-.settings-group h2{font-size:15px;font-weight:750;margin:0 0 8px;color:#182735}
+.settings-group h2{font-size:15px;margin:0 0 8px;color:#182735}
 .settings-group input[type=file]{min-width:0}
 .settings-group p:empty{display:none}
 .settings-group summary{margin-top:10px;cursor:pointer;color:#205b73}
@@ -13,10 +13,10 @@ aside{padding:16px;background:#f5f7f9}
 .plan-panel canvas{display:block;min-width:0;margin:0;border:0}
 #runStatus,#boundaryStatus,#regulationStatus,#unitStatus{overflow-wrap:anywhere}
 .summary-panel{min-width:0;border:1px solid #dbe2e8;border-radius:7px;overflow:hidden;background:#fff}
-.summary-table caption{text-align:left;font-weight:750;background:#f1f5f8;padding:10px 12px;border-bottom:1px solid #dbe2e8}
+.summary-table caption{text-align:left;background:#f1f5f8;padding:10px 12px;border-bottom:1px solid #dbe2e8}
 .summary-table th,.summary-table td{padding:9px 12px}
-.summary-table th{font-size:13px;font-weight:500}
-.summary-table td{text-align:right;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.summary-table th{font-size:13px}
+.summary-table td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .summary-table tr:last-child>*{border-bottom:0}
 #outdoorNote{margin:0;padding:8px 12px;color:#526372;font-size:11px;border-top:1px solid #e4e9ed}
 @media(max-width:1100px){.plan-panel{grid-template-columns:minmax(0,1fr)}.summary-panel{justify-self:end;width:min(100%,270px)}}
@@ -36,7 +36,7 @@ button:disabled{cursor:default;opacity:.55}
 
 #spacingControls{border-top:1px solid #e4e9ed;padding:8px 12px}
 .spacing-switch{position:relative;display:flex;gap:7px;align-items:center;margin:0;font-size:13px;color:#182735;cursor:pointer}
-.spacing-switch>span:first-child{margin-right:auto;font-weight:650}
+.spacing-switch>span:first-child{margin-right:auto}
 .spacing-switch input{position:absolute;width:1px;height:1px;opacity:0}
 .spacing-track{width:34px;height:19px;background:#667481;border-radius:12px;position:relative}
 .spacing-track::after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:white}
@@ -55,7 +55,7 @@ button:disabled{cursor:default;opacity:.55}
 .model-panel{margin-top:14px;border:1px solid #d4dce3;border-radius:8px;background:#fff;padding:12px}
 .model-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #solarPanel{position:absolute;z-index:1;right:12px;bottom:12px;width:min(254px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px 12px;border:1px solid #ffffff20;border-radius:12px;background:#24282e;color:#f4f5f6;box-shadow:0 8px 22px #11182038;color-scheme:dark}
-#solarPanel summary{cursor:pointer;font-size:14px;font-weight:750;color:#fee500}
+#solarPanel summary{cursor:pointer;font-size:14px;color:#fee500}
 .solar-fields{display:grid;gap:6px;margin:8px 0}
 .solar-fields[hidden]{display:none}
 .solar-fields label{margin:0;color:#e0e4e8;font-size:12px}
@@ -71,7 +71,7 @@ button:disabled{cursor:default;opacity:.55}
 .model-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .render-switch{position:relative;display:inline-block;margin:0;cursor:pointer}
 .render-switch input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
-.render-track{position:relative;display:flex;align-items:center;justify-content:flex-end;width:126px;height:46px;padding:0 13px;border-radius:999px;background:#fff2a8;color:#302900;font-size:13px;font-weight:750;box-shadow:inset 0 2px 4px #382b0020;box-sizing:border-box}
+.render-track{position:relative;display:flex;align-items:center;justify-content:flex-end;width:126px;height:46px;padding:0 13px;border-radius:999px;background:#fff2a8;color:#302900;font-size:13px;box-shadow:inset 0 2px 4px #382b0020;box-sizing:border-box}
 .render-track::before{content:"";position:absolute;left:5px;top:5px;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #382b003f;transition:transform .16s ease}
 .render-switch input:checked+.render-track{justify-content:flex-start;background:#fee500}
 .render-switch input:checked+.render-track::before{transform:translateX(80px)}
@@ -92,11 +92,11 @@ button:disabled{cursor:default;opacity:.55}
 
 #planTooltip:has(.plan-edit){pointer-events:auto}
 .plan-info-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
-#planTooltip .plan-edit{width:auto;margin:0;padding:4px 10px;color:white;background:#205b73;font-size:12px;font-weight:750;border-color:#205b73}
+#planTooltip .plan-edit{width:auto;margin:0;padding:4px 10px;color:white;background:#205b73;font-size:12px;border-color:#205b73}
 #buildingEditor{width:min(620px,calc(100% - 24px))}
 .edit-plan{margin-top:12px;border:1px solid #dbe2e8;border-radius:7px;overflow:hidden;background:#f5f8fa}
 #editPlan{display:block;height:clamp(175px,34vh,285px);width:100%;margin:0;border:0;background:#f5f8fa;cursor:pointer}
-#editFloors label:focus-within{color:#205b73;font-weight:700}
+#editFloors label:focus-within{color:#205b73}
 
 #householdDifference{font-size:12px;margin-left:4px}
 #householdDifference:empty{display:none}
@@ -106,7 +106,11 @@ button:disabled{cursor:default;opacity:.55}
 .floor-field{display:flex;align-items:center;gap:6px}
 .floor-field input{min-width:0;flex:1}
 .floor-unit{flex:none;margin-top:4px;color:#526372}
-</style><header>공동주택 규모검토 LAB <small>v0.3.37 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+
+header,h1,h2,h3,h4,h5,h6,caption,#solarPanel summary{font-family:NanumSquareBold,system-ui,sans-serif;font-weight:400}
+th,strong,b{font-weight:400}
+input::file-selector-button{font:inherit}
+</style><header>공동주택 규모검토 LAB <small>v0.3.38 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -1882,7 +1886,7 @@ function resultDaylightChecks() {
 }
 
 function drawSpacing(ctx,xy,checks) {
-  ctx.font='600 11px system-ui';
+  ctx.font='11px NanumSquare, system-ui, sans-serif';
   ctx.textAlign='center';
   ctx.textBaseline='bottom';
   for(const {start,end,hitPoint,length,hit,obstacle} of checks){
@@ -2024,7 +2028,7 @@ if(shownPlaza){
   shape(shownPlaza.polygon,invalid?'#f7d9dd':'#dce9d6',invalid?'#a8202d':'#4c7453',[4,3]);
   const [x,y]=xy([shownPlaza.x,shownPlaza.y]);
   ctx.fillStyle=invalid?'#961c28':'#35573d';
-  ctx.font='bold 12px system-ui';
+  ctx.font='12px NanumSquare, system-ui, sans-serif';
   ctx.textAlign='center';
   ctx.fillText(layoutPlaza?'중앙광장':'지정한 광장',x,y);
 }
@@ -2034,7 +2038,7 @@ const hatches=v.m.hatches||[];
 hatches.forEach((p,j)=>shape(transform(p,v.x,v.y,v.a),
   (v.unitFloors?.[j]??v.fl)<v.fl?'#f8eaba':'#e8c568','#a28c46'));
 for(const item of v.m.geometry||[])if(item.layer!=='DAYLIGHT_WINDOW')detailLine(transform(item.points,v.x,v.y,v.a),item.closed);
-ctx.fillStyle='#152b38';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+ctx.fillStyle='#152b38';ctx.font='11px NanumSquare, system-ui, sans-serif';ctx.textAlign='center';
 hatches.forEach((p,j)=>{
   const [[wx,wy]]=transform([labelForUnit(p)],v.x,v.y,v.a);
   const [x,y]=xy([wx,wy]);
@@ -2355,7 +2359,7 @@ function drawEditorPlan() {
   for(const item of m.geometry||[]){
     if(item.layer!=='DAYLIGHT_WINDOW')path(item.points,'#637683',item.closed);
   }
-  ctx.font='bold 12px system-ui';
+  ctx.font='12px NanumSquare, system-ui, sans-serif';
   ctx.textAlign='center';ctx.textBaseline='middle';
   units.forEach((poly,i)=>{
     const [[x,y]]=project([labelForUnit(poly)]);
@@ -2724,4 +2728,5 @@ $('solarPanel').onclick=event=>{
 };
 
 demo();
+document.fonts?.load('12px NanumSquare','중앙광장').then(()=>{draw();drawEditorPlan();}).catch(()=>{});
 </script></html>
