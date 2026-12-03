@@ -67,7 +67,12 @@ button:disabled{cursor:default;opacity:.55}
 .edit-plan{margin-top:12px;border:1px solid #dbe2e8;border-radius:7px;overflow:hidden;background:#f5f8fa}
 #editPlan{display:block;height:clamp(175px,34vh,285px);width:100%;margin:0;border:0;background:#f5f8fa;cursor:pointer}
 #editFloors label:focus-within{color:#205b73;font-weight:700}
-</style><header>공동주택 규모검토 LAB <small>v0.3.23 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
+
+#householdDifference{font-size:12px;margin-left:4px}
+#householdDifference:empty{display:none}
+#householdDifference.shortfall{color:#b4232f}
+#householdDifference.surplus{color:#1759a7}
+</style><header>공동주택 규모검토 LAB <small>v0.3.24 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
@@ -84,7 +89,7 @@ button:disabled{cursor:default;opacity:.55}
 <table class="summary-table" aria-describedby="outdoorNote">
 <caption>배치 결과 요약</caption>
 <tbody>
-<tr><th scope="row">세대수</th><td id="count">0</td></tr>
+<tr><th scope="row">세대수</th><td><span id="count">0</span><span id="householdUnit"></span><span id="householdDifference"></span></td></tr>
 <tr><th scope="row">남향 판정</th><td id="southResult">—</td></tr><tr><th scope="row">주거동 수</th><td id="buildings">0</td></tr>
 <tr><th scope="row">외부공간 면적</th><td id="outdoorArea">—</td></tr>
 </tbody>
@@ -1753,6 +1758,65 @@ function drawZonePattern(ctx,zone,xy,scale) {
   ctx.restore();
 }
 
+const hoverOutlines=new WeakMap();
+
+function referenceHoverOutline(module){
+  const key=module.referenceSource||module;
+  if(hoverOutlines.has(key))return hoverOutlines.get(key);
+  const units=key.hatches||[];
+  if(!units.length||typeof Path2D==='undefined')return null;
+  const closed=(key.geometry||[]).filter(item=>item.closed&&item.layer!=='DAYLIGHT_WINDOW'&&item.points.length>=3)
+    .map(item=>item.points);
+  const polygons=[...units,...closed];
+  const [x0,y0,x1,y1]=bounds(polygons.flat());
+  const resolution=420/Math.max(x1-x0,y1-y0,1);
+  const x=x0-3/resolution,y=y1+3/resolution;
+  const canvas=document.createElement('canvas');
+  const w=Math.ceil((x1-x0)*resolution)+7,h=Math.ceil((y1-y0)*resolution)+7;
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  function pixel([px,py]){return [(px-x)*resolution,(y-py)*resolution]}
+  for(const polygon of polygons){
+    ctx.beginPath();ctx.moveTo(...pixel(polygon[0]));
+    for(const point of polygon.slice(1))ctx.lineTo(...pixel(point));
+    ctx.closePath();ctx.fill();ctx.lineWidth=1.6;ctx.stroke();
+  }
+  const pixels=ctx.getImageData(0,0,w,h).data;
+  const state=new Uint8Array(w*h),queue=new Int32Array(w*h);
+  for(let j=0;j<state.length;j++)if(pixels[j*4+3]>=128)state[j]=1;
+  function flood(start,from,to){
+    if(state[start]!==from)return;
+    let read=0,write=1;
+    queue[0]=start;state[start]=to;
+    while(read<write){
+      const at=queue[read++],col=at%w;
+      function add(next){if(state[next]===from){state[next]=to;queue[write++]=next;}}
+      if(col)add(at-1);
+      if(col<w-1)add(at+1);
+      if(at>=w)add(at-w);
+      if(at<w*(h-1))add(at+w);
+    }
+  }
+  // Exterior background only. Unconnected CAD details and interior holes stay unhighlighted.
+  flood(0,0,2);
+  for(const unit of units){
+    const [col,row]=pixel(labelForUnit(unit)).map(Math.floor);
+    flood(row*w+col,1,3);
+  }
+  const path=new Path2D();
+  for(let row=1;row<h-1;row++)for(let col=1;col<w-1;col++){
+    const at=row*w+col;
+    if(state[at]!==3)continue;
+    if(state[at-w]===2){path.moveTo(col,row);path.lineTo(col+1,row);}
+    if(state[at+w]===2){path.moveTo(col,row+1);path.lineTo(col+1,row+1);}
+    if(state[at-1]===2){path.moveTo(col,row);path.lineTo(col,row+1);}
+    if(state[at+1]===2){path.moveTo(col+1,row);path.lineTo(col+1,row+1);}
+  }
+  const outline={path,x,y,resolution};
+  hoverOutlines.set(key,outline);
+  return outline;
+}
+
 function draw(preserveTooltip=false){let c=$('canvas'),w=c.clientWidth||800,h=c.clientHeight||560,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;let ctx=c.getContext('2d');ctx.scale(d,d);$('spacingControls').hidden=!placed.length;
 if(preserveTooltip!==true){
   hoveredPlanItem=null;
@@ -1802,9 +1866,19 @@ if(hoveredPlanItem){
   const building=hoveredPlanItem.building;
   if(building){
     if(building.m.referenceOnly){
-      for(const poly of building.m.hatches||[])shape(transform(poly,building.x,building.y,building.a),null,red);
-      for(const line of building.m.geometry||[])if(line.layer!=='DAYLIGHT_WINDOW')
-        detailLine(transform(line.points,building.x,building.y,building.a),line.closed,red);
+      const exterior=referenceHoverOutline(building.m);
+      if(exterior){
+        const [tx,ty]=xy([building.x,building.y]);
+        ctx.translate(tx,ty);
+        ctx.rotate(-building.a);
+        ctx.translate(exterior.x*scale,-exterior.y*scale);
+        const factor=scale/exterior.resolution;
+        ctx.scale(factor,factor);
+        ctx.strokeStyle=red;
+        ctx.lineWidth=2.2/factor;
+        ctx.lineCap='round';
+        ctx.stroke(exterior.path);
+      }
     }else shape(building.p,null,red);
   }
   ctx.restore();
@@ -1890,7 +1964,13 @@ function report(){
     if($('buildingEditor').open)$('buildingEditor').close();
   }
   const households=placed.reduce((sum,v)=>sum+(v.households??v.fl*v.m.units),0);
-  $('count').textContent=households;
+  $('count').textContent=households.toLocaleString('ko-KR');
+  $('householdUnit').textContent=placed.length?'세대':'';
+  const difference=$('householdDifference');
+  const target=layoutConstraints?.t??Number($('target').value);
+  const delta=placed.length?households-target:0;
+  difference.textContent=delta?'('+Math.abs(delta).toLocaleString('ko-KR')+'세대 '+(delta<0?'부족':'초과')+')':'';
+  difference.className=delta<0?'shortfall':delta>0?'surplus':'';
   $('southResult').textContent=placed.length&&layoutConstraints?.southSettings?(placed.some(v=>windowRays(v).some(r=>r.inferred))?'100% (추정 포함)':'100% (지정 방향)'):'—';
   $('buildings').textContent=placed.length;
   const hasResult=Boolean(site&&placed.length);
