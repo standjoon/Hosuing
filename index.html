@@ -116,7 +116,7 @@ input::file-selector-button{font:inherit}
 .region-actions{display:flex;align-items:center;gap:5px}
 .region-actions[hidden]{display:none}
 #regionPage{white-space:nowrap;font-size:11px}
-</style><header>공동주택 규모검토 LAB <small>v0.3.43 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.44 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -166,7 +166,7 @@ input::file-selector-button{font:inherit}
 <p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
 <p id="modelMessage" role="status"></p>
 <p id="urbanStatus" class="model-hint" role="status"></p>
-<p id="urbanAttribution" class="model-hint" hidden><a id="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <a id="terrainCredit" href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">표고 © Open-Meteo · Copernicus DEM GLO-90</a></p>
+<p id="urbanAttribution" class="model-hint" hidden><a id="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <span id="tileCredit" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> </span><a id="terrainCredit" href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">표고 © Open-Meteo · Copernicus DEM GLO-90</a></p>
 <small id="renderStatus" role="status" hidden></small>
 <div id="modelViewport" hidden>
 <details id="solarPanel" open hidden>
@@ -2776,6 +2776,64 @@ function loadUrbanMap([lon,lat],signal){
   });
 }
 
+async function loadOpenFreeMap([lon,lat],signal){
+  const [{VectorTile},{default:Pbf},source]=await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm'),
+    import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm'),
+    urbanJson('https://tiles.openfreemap.org/backup_planet',signal)
+  ]);
+  const url=source.tiles?.find(tile=>tile.startsWith('https://tiles.openfreemap.org/'));
+  if(!url)throw Error('OpenFreeMap 주소를 확인하지 못했습니다.');
+  const zoom=Math.min(14,source.maxzoom??14), count=2**zoom;
+  const tileX=x=>Math.floor((x+180)/360*count);
+  const tileY=y=>Math.floor((1-Math.asinh(Math.tan(y*Math.PI/180))/Math.PI)/2*count);
+  const degrees=urbanRadius/111195,longitudeDegrees=degrees/Math.cos(lat*Math.PI/180);
+  const jobs=[];
+  for(let x=tileX(lon-longitudeDegrees);x<=tileX(lon+longitudeDegrees);x++){
+    for(let y=tileY(lat+degrees);y<=tileY(lat-degrees);y++){
+      jobs.push((async()=>{
+        const address=url.replace('{z}',zoom).replace('{x}',x).replace('{y}',y);
+        const response=await fetch(address,{signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),credentials:'omit'});
+        if(!response.ok)throw Error('OpenFreeMap 타일 조회 실패');
+        const {layers}=new VectorTile(new Pbf(new Uint8Array(await response.arrayBuffer())));
+        const features=[];
+        for(const [name,tags] of [['building',{building:'yes'}],['transportation',{highway:'yes'}],['park',{leisure:'park'}]]){
+          const layer=layers[name];
+          for(let i=0;i<(layer?.length??0);i++){
+            const {geometry}=layer.feature(i).toGeoJSON(x,y,zoom);
+            const types={Polygon:[geometry.coordinates],MultiPolygon:geometry.coordinates,
+              LineString:[[geometry.coordinates]],MultiLineString:geometry.coordinates.map?.(line=>[line])};
+            const point=([lon,lat])=>({lon,lat});
+            for(const [outer,...holes] of types[geometry.type]??[]){
+              if(holes.length){
+                features.push({type:'relation',tags,members:[{role:'outer',geometry:outer.map(point)},
+                  ...holes.map(hole=>({role:'inner',geometry:hole.map(point)}))]});
+              }else features.push({type:'way',tags,geometry:outer.map(point)});
+            }
+          }
+        }
+        return features;
+      })());
+    }
+  }
+  const tiles=await Promise.all(jobs);
+  const unique=new Map();
+  for(const feature of tiles.flat()){
+    const shape=feature.geometry??feature.members;
+    unique.set(JSON.stringify([feature.tags,shape]),feature);
+  }
+  return {elements:[...unique.values()],provider:'OpenFreeMap'};
+}
+
+async function loadUrbanMapWithFallback(geo,signal){
+  try{
+    return {elements:await loadUrbanMap(geo,signal),provider:'Overpass'};
+  }catch(error){
+    if(signal.aborted)throw error;
+    return loadOpenFreeMap(geo,signal);
+  }
+}
+
 async function loadUrbanElevation(projection,signal){
   const size=urbanGrid,spacing=2*urbanRadius/(size-1),points=[];
   const [cx,cy]=projection.center;
@@ -2814,7 +2872,7 @@ function osmHeight(tags){
 function urbanFeatures(elements,projection,parcel){
   const polygons=[],roads=[];
   const relationWays=new Set(elements.filter(x=>x.type==='relation').flatMap(x=>(x.members||[])
-    .filter(m=>m.type==='way'&&m.role!=='inner').map(m=>m.ref)));
+    .filter(m=>m.type==='way'&&m.role!=='inner'&&m.ref!==undefined).map(m=>m.ref)));
   const points=geometry=>(geometry||[]).filter(p=>Number.isFinite(p?.lon)&&Number.isFinite(p?.lat))
     .map(p=>[p.lon,p.lat]);
   const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
@@ -2842,6 +2900,7 @@ function urbanFeatures(elements,projection,parcel){
     const inner=rings(members.filter(m=>m.role==='inner').map(m=>points(m.geometry)).filter(p=>p.length>1));
     for(const polygon of outer){
       if(area(polygon)<1||!simpleOutline(polygon))continue;
+      if(!inside(projection.center,polygon)&&edges(polygon).every(([a,b])=>pd(projection.center,a,b)>urbanRadius*1000))continue;
       const [x0,y0,x1,y1]=bounds(polygon),[a,b,c,d]=bounds(parcel);
       if(building&&x1>=a&&x0<=c&&y1>=b&&y0<=d&&distance(polygon,parcel)===0)continue;
       polygons.push({polygon,holes:inner.filter(h=>inside(h[0],polygon)),building,height:building?osmHeight(tags):null});
@@ -2890,18 +2949,19 @@ function updateUrbanContext(){
         }
       }
       status.textContent='반경 500m의 주변 지도와 표고를 불러오는 중입니다.';
-      const [map,terrain]=await Promise.allSettled([loadUrbanMap(projection.geo,controller.signal),loadUrbanElevation(projection,controller.signal)]);
+      const [map,terrain]=await Promise.allSettled([loadUrbanMapWithFallback(projection.geo,controller.signal),loadUrbanElevation(projection,controller.signal)]);
       if(controller.signal.aborted)return;
-      const features=map.status==='fulfilled'?urbanFeatures(map.value,projection,parcel):{polygons:[],roads:[]};
+      const features=map.status==='fulfilled'?urbanFeatures(map.value.elements,projection,parcel):{polygons:[],roads:[]};
       urbanContext={...projection,...features,terrain:terrain.status==='fulfilled'?terrain.value:null};
       const buildings=features.polygons.filter(p=>p.building);
       const unknown=buildings.filter(p=>!p.height).length,estimated=buildings.filter(p=>p.height?.estimated).length;
-      status.textContent=(map.status==='fulfilled'?'OSM 건물 '+buildings.length+'개'+(estimated?' · 층수 추정 '+estimated+'개':'')+
-        (unknown?' · 높이 미확인 '+unknown+'개는 외곽만 표시':''):'Overpass 응답 오류 · 주변 지도 미표시')+
+      status.textContent=(map.status==='fulfilled'?map.value.provider+' · OSM 건물 '+buildings.length+'개'+(estimated?' · 층수 추정 '+estimated+'개':'')+
+        (unknown?' · 높이 미확인 '+unknown+'개는 외곽만 표시':''):'주변 지도 API 응답 오류 · 지도 미표시')+
         (urbanContext.terrain?' · Copernicus 표고 · 대지 레벨은 CAD 기준':' · 표고 미확인, 평면 표시')+
         (address?(addressVerified?' · PDF 지번 일치':' · PDF 지번 독립 확인 불가'):'');
       $('urbanAttribution').hidden=map.status!=='fulfilled'&&!urbanContext.terrain&&!addressVerified;
       $('osmCredit').hidden=map.status!=='fulfilled'&&!addressVerified;
+      $('tileCredit').hidden=map.value?.provider!=='OpenFreeMap';
       $('terrainCredit').hidden=!urbanContext.terrain;
       refreshModel();
     }catch(error){
