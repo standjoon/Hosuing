@@ -178,6 +178,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .layout-field.below::after{top:-6px;bottom:auto;transform:rotate(225deg)}
 .layout-field>label,#plazaSetting>label{display:flex;align-items:center;gap:6px;margin:0 0 6px;color:#23362a}
 .layout-field label .field-icon{width:15px;height:15px;color:#4a6e56}
+#allowedTypes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.unit-type-option{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:38px;margin:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--action);cursor:pointer}
+.unit-type-option:hover{background:#edf7ef}
+.unit-type-option:has(:checked){background:var(--action);border-color:var(--action);color:#fff}
+.unit-type-option:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.unit-type-option input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .layout-field small,.layout-note{display:block;margin-top:6px;font-size:11px;line-height:1.45;color:var(--muted)}
 #plazaSetting{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
 #layoutSettingsPanel input:not([type=checkbox]),#layoutSettingsPanel select{min-width:0;background:#fff;padding:6px 8px}
@@ -187,7 +193,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #layoutSettingsToggle,#layoutSettingsToggle .field-icon:last-child,.layout-item-disc{transition:none}
   .layout-field{animation:none}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.57 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.58 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -207,7 +213,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 </dialog><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label class="ui-switch"><span>기존 완성 주동 비교 실험</span><input id="trial" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></section><section class="settings-group"><h2><button id="layoutSettingsToggle" type="button" aria-expanded="false" aria-controls="layoutSettingsPanel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg><span>배치 설정</span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h2>
 <section id="layoutSettingsPanel" aria-label="배치 설정" hidden inert>
 <div class="layout-fields" role="group" aria-label="배치 설정 항목"><div class="layout-field"><label for="fixedBuildings"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V9h7v12 M14 21V3h7v18 M6 13h1 M6 17h1 M17 7h1 M17 11h1 M17 15h1"/></svg>고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동"></div>
-<div class="layout-field"><label for="allowedTypes"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A"></div>
+<div class="layout-field"><label id="allowedTypesLabel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>사용 평형 (선택)</label><div id="allowedTypes" role="group" aria-labelledby="allowedTypesLabel">
+<label class="unit-type-option"><input type="checkbox" value="39">39</label>
+<label class="unit-type-option"><input type="checkbox" value="49">49</label>
+<label class="unit-type-option"><input type="checkbox" value="59">59</label>
+<label class="unit-type-option"><input type="checkbox" value="74">74</label>
+<label class="unit-type-option"><input type="checkbox" value="84">84</label>
+</div></div>
 <div class="layout-field"><label for="target"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-8-8 8 8 0 0 1 8 8z M16 12a4 4 0 1 1-4-4 4 4 0 0 1 4 4z M12 12h.01"/></svg>목표 세대수</label><input id="target" type="number" min="1" value="364"></div><div class="layout-field"><label for="height"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4h8 M8 20h8 M12 4v16 M9 7l3-3 3 3 M9 17l3 3 3-3"/></svg>층고 (mm)</label><input id="height" type="number" min="1" value="2850"></div><div class="layout-field"><label for="ratio"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5v14 M20 5v14 M4 12h16 M7 9l-3 3 3 3 M17 9l3 3-3 3"/></svg>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"></div><div class="layout-field"><label for="floors"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"></div><div class="layout-field"><label for="layoutGoal"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>배치 목표 (선택)</label><select id="layoutGoal">
 <option value="">목표 세대수 우선</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select></div>
 <div id="plazaSetting" hidden><label for="plazaSize"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"/></svg>광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25">
@@ -1685,10 +1697,7 @@ const assemblies=unitModules.filter(item=>item.assembled);
 if(coreAssemblyRequested&&!assemblies.length)throw Error('코어에 접합 가능한 유닛을 두 개 이상 찾지 못했습니다. UNIT_JOIN 길이와 위치를 확인하세요.');
 const imported=assemblies.length?assemblies:[...unitModules,...trialTemplates];
 const poolTemplates=imported.length?imported:dxfBoundaries||$('lib').files?.length?[]:mods;
-const typeText=($('allowedTypes').value||'').trim();
-const typeValues=typeText?typeText.toUpperCase().split(/[\s,，/]+/).filter(Boolean):[];
-if(typeValues.some(type=>!/^\d{2,3}[A-Z]{0,2}$/.test(type)))throw Error('사용 평형은 59, 84A처럼 입력하세요.');
-const allowed=new Set(typeValues);
+const allowed=new Set(Array.from($('allowedTypes').querySelectorAll('input:checked'),option=>option.value));
 let templates=allowed.size?poolTemplates.filter(m=>m.unitTypes?.length===m.units&&m.unitTypes.every((type,i)=>allowed.has(type)||allowed.has(m.unitVariants?.[i]))):poolTemplates;
 if(allowed.size&&!templates.length)throw Error('지정한 평형만으로 구성된 주동 후보가 없습니다.');
 const rawFixed=$('fixedBuildings').value;
@@ -3649,7 +3658,7 @@ function closeLayoutField(restoreFocus=false){
 $('layoutGoal').parentElement.append($('plazaSetting'));
 $('southRange').parentElement.append(layoutItems.querySelector('.layout-note'));
 for(const field of [...layoutItems.querySelectorAll('.layout-field')]){
-  const label=field.querySelector('label'),control=field.querySelector('input,select');
+  const label=field.querySelector('label'),control=field.querySelector('input,select,[role=group]');
   const button=document.createElement('button');
   button.type='button';
   button.className='layout-item';
@@ -3673,7 +3682,8 @@ for(const field of [...layoutItems.querySelectorAll('.layout-field')]){
     button.setAttribute('aria-expanded','true');
     field.hidden=false;
     positionLayoutBubble();
-    control.focus({preventScroll:true});
+    const focusTarget=control.querySelector('input:checked,input')??control;
+    focusTarget.focus({preventScroll:true});
   };
 }
 layoutItems.addEventListener('scroll',positionLayoutBubble,{passive:true});
