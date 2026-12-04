@@ -123,7 +123,7 @@ input::file-selector-button{font:inherit}
 .region-zoom{justify-content:flex-end}
 .region-heading button,.region-zoom button{width:auto;margin:0;padding:6px 10px}
 #regionChoice polygon[data-candidate]:hover{stroke:#124f62;stroke-width:2.5}
-</style><header>공동주택 규모검토 LAB <small>v0.3.45 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.46 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -255,7 +255,7 @@ function zoneHatchBoundary(entity) {
 function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   let section = '', entity = null, block = null, units;
-  const blocks = new Map(), inserts = [], layerStyles=new Map();
+  const blocks = new Map(), inserts = [], layerStyles=new Map(), lineTypes=new Map();
   const boundaries = [], joins = [], details = [];
   const detailLayers = new Set(["CORE","STAIR","ELEVATOR","CORRIDOR","BALCONY","DAYLIGHT_WINDOW"]);
   function finish() {
@@ -266,7 +266,8 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
       entity.normal=[0,0,1];
       entity.elevation=entity.line[0][2];
     }
-    if(entity?.layerTable)layerStyles.set(entity.layer.toUpperCase(),entity);
+    if(entity?.lineTypeTable)lineTypes.set(entity.name.toUpperCase(),entity.pattern);
+    else if(entity?.layerTable)layerStyles.set(entity.layer.toUpperCase(),entity);
     else if (entity?.blockHeader) {
       block = entity;
       if (block.name) blocks.set(block.name.toUpperCase(),block);
@@ -289,6 +290,7 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
       finish();
       if (value === 'SECTION') section = lines[i + 3]?.trim();
       if (value === 'ENDSEC') section = '';
+      if(openSitePaths&&section==='TABLES'&&value==='LTYPE')entity={lineTypeTable:true,name:'',pattern:[]};
       if (includeBlockBoundaries && section==='TABLES' && value==='LAYER') entity={layerTable:true,layer:''};
       if (includeBlockBoundaries && section === 'BLOCKS' && value === 'BLOCK') {
         entity = {blockHeader:true,items:[],name:'',x:0,y:0,z:0};
@@ -314,6 +316,12 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
     if (!entity) continue;
     if(code===62)entity.aci=Math.abs(Number(value));
     if(code===420)entity.rgb=Number(value);
+    if(entity.lineTypeTable){
+      if(code===2)entity.name=value;
+      if(code===49)entity.pattern.push(Number(value));
+      continue;
+    }
+    if(code===6)entity.lineType=value.toUpperCase();
     if(entity.layerTable){
       if(code===2)entity.layer=value;
       continue;
@@ -357,7 +365,11 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
   if (units !== undefined && units !== 0 && units !== 4) {
     throw Error('DXF 도면 단위가 mm가 아닙니다. mm 도면을 선택하세요.');
   }
-  function expand(insert, parent, inheritedLayer, ancestry) {
+  const resolvedLineType=(item,layer,parent='CONTINUOUS')=>{
+    const type=item.lineType??'BYLAYER';
+    return type==='BYBLOCK'?parent:type==='BYLAYER'?layerStyles.get(layer.toUpperCase())?.lineType??'CONTINUOUS':type;
+  };
+  function expand(insert, parent, inheritedLayer, ancestry, parentType='CONTINUOUS') {
     const name = insert.name.toUpperCase();
     const definition = blocks.get(name);
     if (!definition || ancestry.includes(name)) return;
@@ -366,6 +378,7 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
         ![x,y,z,sx,sy,sz,angle].every(Number.isFinite) || sx===0 || sy===0) return;
     const cos=Math.cos(angle),sin=Math.sin(angle);
     const layer=insert.layer==='0'?inheritedLayer:insert.layer;
+    const insertType=resolvedLineType(insert,layer,parentType);
     const local=([u,v,w])=>{
       const a=(u-definition.x)*sx,b=(v-definition.y)*sy;
       return parent([x+a*cos-b*sin,y+a*sin+b*cos,z+(w-definition.z)*sz]);
@@ -379,13 +392,14 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
     const sign=Math.sign(ax*by-ay*bx);
     for (const item of definition.items) {
       if (item.insert) {
-        expand(item,local,layer,[...ancestry,name]);
+        expand(item,local,layer,[...ancestry,name],insertType);
         continue;
       }
       if (item.normal[0]!==0 || item.normal[1]!==0 || item.normal[2]!==1 ||
           (!preservesArcs && item.vertices.some(vertex=>vertex.bulge))) continue;
       const elevation=item.elevation??0;
-      boundaries.push({...item,layer:item.layer==='0'?layer:item.layer,fromBlock:true,
+      const itemLayer=item.layer==='0'?layer:item.layer;
+      boundaries.push({...item,layer:itemLayer,lineType:resolvedLineType(item,itemLayer,insertType),fromBlock:true,
         elevation:local([0,0,elevation])[2],
         pattern:item.pattern?.map(line=>{
           const [bx,by]=line.base,[ox,oy]=line.offset,angle=line.angle*Math.PI/180;
@@ -407,6 +421,10 @@ function parseDXF(text, includeBlockBoundaries = false, openSitePaths = false) {
   for (const insert of inserts) expand(insert,point=>point,'0',[]);
   for(const item of boundaries){
     const layerStyle=layerStyles.get(item.layer.toUpperCase());
+    if(openSitePaths){
+      const type=resolvedLineType(item,item.layer);
+      item.lineRole=item.hatch?'hatch':siteLineRole(type,lineTypes.get(type));
+    }
     const rgb=item.rgb??layerStyle?.rgb;
     const aci=item.aci>0&&item.aci<256?item.aci:layerStyle?.aci;
     if(Number.isInteger(rgb)&&rgb>=0&&rgb<=0xffffff)item.color='#'+rgb.toString(16).padStart(6,'0');
@@ -530,6 +548,18 @@ let siteReview=null;
 const siteName=layer=>/^A[-_ ]?SIT$|대지\s*경계|사업\s*구역\s*경계|^(?:SITE|PARCEL)(?:[-_ ]BOUNDARY)?$/i.test(layer);
 const limitName=layer=>/^A[-_ ]?SIT[-_ ]?LIM(?:I)?T$|건축\s*한계|^(?:BUILDABLE|BUILDING[-_ ]LIMIT)$/i.test(layer);
 
+function siteLineRole(type,pattern=[]){
+  if(/이\s*점\s*쇄\s*선|DASH[-_ ]?DOT[-_ ]?DOT|ISO05W/i.test(type))return 'parcel';
+  if(/HIDDEN|(?:^|[$_ -])HID\d*$|DASHED|DOTTED|(?:^|[$_ -])DOT\d*$|점선/i.test(type))return 'limit';
+  const marks=pattern.filter(n=>n>=0),gaps=pattern.filter(n=>n<0);
+  if(marks.length===3&&gaps.length===3){
+    const [a,b,c]=marks.slice().sort((x,y)=>x-y);
+    if(c>0&&b<=c*.3&&Math.abs(a-b)<=c*.05)return 'parcel';
+  }
+  if(marks.length===1&&gaps.length===1)return 'limit';
+  return '';
+}
+
 function collectSitePaths(boundaries){
   const byLayer=new Map(),seen=new Set();
   for(const entity of boundaries){
@@ -540,21 +570,22 @@ function collectSitePaths(boundaries){
     if(closed&&siteNear(points[0],points.at(-1)))points.pop();
     if(closed&&points.length<3)continue;
     if(closed){
-      const key=entity.layer+'|'+points.map(p=>p.map(n=>Math.round(n/SITE_JOIN_MM)).join(',')).sort().join('|');
+      const key=entity.layer+'|'+entity.lineRole+'|'+points.map(p=>p.map(n=>Math.round(n/SITE_JOIN_MM)).join(',')).sort().join('|');
       if(seen.has(key))continue;
       seen.add(key);
     }
-    if(!byLayer.has(entity.layer))byLayer.set(entity.layer,{closed:[],open:[]});
-    const entry={layer:entity.layer,points,closed,source:entity.closed?entity:null};
-    byLayer.get(entity.layer)[closed?'closed':'open'].push(entry);
+    const group=entity.layer+'|'+entity.lineRole;
+    if(!byLayer.has(group))byLayer.set(group,{layer:entity.layer,role:entity.lineRole,closed:[],open:[]});
+    const entry={layer:entity.layer,role:entity.lineRole,points,closed,source:entity.closed?entity:null};
+    byLayer.get(group)[closed?'closed':'open'].push(entry);
   }
   const paths=[];
-  for(const [layer,{closed,open}] of byLayer){
+  for(const {layer,role,closed,open} of byLayer.values()){
     paths.push(...closed);
     if(open.length>1&&open.length<=1000){
       try{
         const items=open.map(path=>({layer,normal:[0,0,1],vertices:path.points.map(([x,y])=>({x,y,bulge:0}))}));
-        paths.push(...mergeSitePaths(items,layer).map(p=>({...p,layer,source:null})));
+        paths.push(...mergeSitePaths(items,layer).map(p=>({...p,layer,role,source:null})));
         continue;
       }catch{}
     }
@@ -564,11 +595,16 @@ function collectSitePaths(boundaries){
 }
 
 function siteLimitCandidates(parcel,paths){
+  const byStyle=parcel.role==='parcel';
   const [x0,y0,x1,y1]=parcel.box;
-  const relevant=paths.filter(path=>path!==parcel&&(!specialZoneLayer(path.layer)||(!path.closed&&passageLayer(path.layer)))&&
+  const relevant=paths.filter(path=>path!==parcel&&(byStyle?path.role==='limit':
+    path.role!=='hatch'&&(!specialZoneLayer(path.layer)||(!path.closed&&passageLayer(path.layer))))&&
     path.box[2]>=x0-SITE_JOIN_MM&&path.box[0]<=x1+SITE_JOIN_MM&&path.box[3]>=y0-SITE_JOIN_MM&&path.box[1]<=y1+SITE_JOIN_MM);
-  const closed=relevant.filter(path=>path.closed&&path.area>0&&path.area<parcel.area&&covers(parcel.points,path.points));
-  const open=relevant.filter(path=>!path.closed);
+  const named=byStyle?relevant.filter(path=>limitName(path.layer)):[];
+  const pool=named.length?named:relevant;
+  const closed=pool.filter(path=>path.closed&&path.area>0&&path.area<parcel.area&&covers(parcel.points,path.points));
+  const open=pool.filter(path=>!path.closed&&(!byStyle||path.points.some(p=>inside(p,parcel.points))||
+    path.points.slice(1).some((b,i)=>edges(parcel.points).some(([c,d])=>proper(path.points[i],b,c,d)))));
   const cuts=[];
   let regions=[parcel.points];
   for(const path of open.sort((a,b)=>Number(limitName(b.layer))-Number(limitName(a.layer)))){
@@ -579,7 +615,7 @@ function siteLimitCandidates(parcel,paths){
   }
   const splitRegions=cuts.length?regions.map(points=>({layer:cuts.map(p=>p.layer).filter((v,i,a)=>a.indexOf(v)===i).join(' / '),
     points,area:area(points),source:null,split:true})):[];
-  const referenceOpen=open.filter(path=>limitName(path.layer)||cuts.includes(path)||path.points.some(p=>inside(p,parcel.points)));
+  const referenceOpen=open.filter(path=>path.role==='limit'||limitName(path.layer)||cuts.includes(path)||path.points.some(p=>inside(p,parcel.points)));
   return {choices:[...closed,...splitRegions,{...parcel,whole:true,layer:'대지 전체',source:null}],open:referenceOpen,cuts};
 }
 
@@ -589,6 +625,9 @@ function chooseSiteZones(parcel,chosen,paths){
     if(!path.closed||path===parcel||chosen.includes(path)||path.area<=0||path.area>=parcel.area)return false;
     const [a,b,c,d]=path.box;
     if(c<x0||a>x1||d<y0||b>y1)return false;
+    if(parcel.role==='parcel'){
+      return path.role==='hatch'&&covers(parcel.points,path.points);
+    }
     return specialZoneLayer(path.layer)?distance(parcel.points,path.points)===0:
       a>=x0&&b>=y0&&c<=x1&&d<=y1&&covers(parcel.points,path.points);
   });
@@ -652,7 +691,7 @@ function siteStep(review,stage){
     const splitZones=review.limits.choices.filter(p=>p.split&&!review.chosen.includes(p));
     review.zoneCandidates=[...chooseSiteZones(review.parcel,review.chosen,review.paths),...splitZones]
       .sort((a,b)=>Number(specialZoneLayer(b.layer))-Number(specialZoneLayer(a.layer))||b.area-a.area);
-    review.zones??=review.zoneCandidates.filter(p=>!p.split&&specialZoneLayer(p.layer)&&simpleOutline(p.points));
+    review.zones??=review.zoneCandidates.filter(p=>!p.split&&(p.role==='hatch'||specialZoneLayer(p.layer))&&simpleOutline(p.points));
     review.passages??=new Set(review.zones.filter(p=>passageLayer(p.layer)));
   }
   renderSiteReview(review);
@@ -740,8 +779,20 @@ function renderSiteReview(review){
     renderSiteReview(review);
   }
   svg.replaceChildren();
-  const background=review.paths.filter(p=>p.box[2]>=x0&&p.box[0]<=x1&&p.box[3]>=y0&&p.box[1]<=y1).slice(0,700);
-  for(const p of background)plot(p.points,p.closed,{stroke:'#dae1e5',width:'.45'});
+  const background=review.paths.filter(p=>p.box[2]>=x0&&p.box[0]<=x1&&p.box[3]>=y0&&p.box[1]<=y1&&
+    (stage===0||parcel.role!=='parcel'||p.points.some(point=>inside(point,parcel.points)))).slice(0,700);
+  const clipped=stage>0&&parcel.role==='parcel';
+  if(clipped){
+    const clip=document.createElementNS(svg.namespaceURI,'clipPath'),outline=document.createElementNS(svg.namespaceURI,'polygon');
+    clip.id='regionInsideParcel';
+    outline.setAttribute('points',pts(parcel.points));
+    clip.append(outline);
+    svg.append(clip);
+  }
+  for(const p of background){
+    plot(p.points,p.closed,{stroke:'#dae1e5',width:'.45'});
+    if(clipped)svg.lastElementChild.setAttribute('clip-path','url(#regionInsideParcel)');
+  }
   if(stage>0)plot(parcel.points,true,{stroke:'#465a6b',width:'1.5'});
   if(stage===2)for(const p of review.chosen)plot(p.points,true,{stroke:'#207d83',fill:'#d5ece8',opacity:'.36'});
   const colors=['#52a9ac','#c79952','#9b78bc','#6b9b6e'];
@@ -755,6 +806,7 @@ function renderSiteReview(review){
     for(const path of review.limits.open.slice(0,180)){
       plot(path.points,false,{stroke:path===review.activeLine?'#da6b28':'#a7765e',
         width:path===review.activeLine?'3':'1.5',onClick:()=>{review.activeLine=path;renderSiteReview(review);}});
+      if(clipped)svg.lastElementChild.setAttribute('clip-path','url(#regionInsideParcel)');
     }
     if(review.activeLine){
       for(const point of [review.activeLine.points[0],review.activeLine.points.at(-1)]){
@@ -823,27 +875,30 @@ async function loadSiteReview(){
     if(request!==siteLoad)return;
     const {boundaries,assumedMillimeters}=parseDXF(text,true,true);
     const paths=collectSitePaths(boundaries);
-    const parcelCandidates=paths.filter(p=>p.closed&&p.area>0);
+    const closed=paths.filter(p=>p.closed&&p.area>0&&p.role!=='hatch');
+    const typed=closed.filter(p=>p.role==='parcel'&&simpleOutline(p.points));
+    const parcelCandidates=typed.length?typed:closed;
     parcelCandidates.sort((a,b)=>Number(siteName(b.layer))-Number(siteName(a.layer))||b.area-a.area||a.id-b.id);
     if(!parcelCandidates.length)throw Error('닫힌 대지경계 후보를 찾지 못했습니다.');
     const review={file,paths,parcelCandidates,assumedMillimeters,survey:readDxfSurvey(text)};
     siteReview=review;
-    const preferred=parcelCandidates.filter(p=>siteName(p.layer));
+    const named=typed.filter(p=>siteName(p.layer));
+    const preferred=named.length===1?named:typed;
     if(preferred.length===1&&simpleOutline(preferred[0].points)){
       review.parcel=preferred[0];
       const {choices,open,cuts}=siteLimitCandidates(review.parcel,paths);
-      const standard=choices.filter(p=>limitName(p.layer)&&!p.split);
-      const ambiguous=open.some(path=>limitName(path.layer)||passageLayer(path.layer)||cuts.includes(path));
+      const standard=choices.filter(p=>p.role==='limit'&&!p.whole);
+      const ambiguous=open.length>0||cuts.length>0;
       if(standard.length===1&&!ambiguous&&simpleOutline(standard[0].points)){
         review.chosen=standard;
-        review.zones=chooseSiteZones(review.parcel,review.chosen,paths).filter(p=>specialZoneLayer(p.layer)&&simpleOutline(p.points));
+        review.zones=chooseSiteZones(review.parcel,review.chosen,paths).filter(p=>(p.role==='hatch'||specialZoneLayer(p.layer))&&simpleOutline(p.points));
         review.passages=new Set(review.zones.filter(p=>passageLayer(p.layer)));
         applySiteReview(review);
         return;
       }
       siteStep(review,1);
     }else siteStep(review,0);
-    $('runStatus').textContent='대지 DXF의 영역을 선택하고 확정하세요.';
+    $('runStatus').textContent=typed.length?'대지 DXF의 영역을 선택하고 확정하세요.':'닫힌 이점쇄선을 찾지 못했습니다. 대지경계를 직접 선택하세요.';
   }catch(error){
     if(request===siteLoad){$('boundaryStatus').textContent=error.message;invalidateSite(error.message);}
   }
