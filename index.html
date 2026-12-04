@@ -187,7 +187,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #layoutSettingsToggle,#layoutSettingsToggle .field-icon:last-child,.layout-item-disc{transition:none}
   .layout-field{animation:none}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.56 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.57 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -235,11 +235,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span>
   </label>
 </div>
-</div></div><section class="model-panel" aria-labelledby="modelTitle">
+</div></div><section id="modelPanel" class="model-panel" aria-labelledby="modelTitle" hidden>
 <div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><label class="ui-switch"><input id="showRender" type="checkbox" role="switch" aria-label="렌더링" disabled><span class="switch-track" id="renderLabel" aria-hidden="true">렌더 OFF</span></label></div></div>
-<p class="model-hint">드래그로 회전 · 휠로 확대·축소 · 오른쪽 버튼으로 이동</p>
-<p id="modelMessage" role="status"></p>
-<p id="urbanStatus" class="model-hint" role="status"></p>
+<p id="modelMessage" role="status" hidden></p>
+<p id="urbanStatus" hidden></p>
 <p id="urbanAttribution" class="model-hint" hidden><a id="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <span id="tileCredit" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> </span><a id="terrainCredit" href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">표고 © Open-Meteo · Copernicus DEM GLO-90</a></p>
 <small id="renderStatus" role="status" hidden></small>
 <div id="modelViewport" hidden>
@@ -3242,19 +3241,17 @@ let modelUpdate=0;
 async function refreshModel() {
   updateUrbanContext();
   const update=++modelUpdate;
-  const host=$('modelViewport'),message=$('modelMessage');
+  const panel=$('modelPanel'),host=$('modelViewport'),message=$('modelMessage');
+  panel.hidden=!site||!placed.length;
+  message.hidden=true;
   $('showRender').disabled=true;
   $('solarPanel').hidden=true;
-  if(!site||!placed.length){
+  if(panel.hidden){
     host.hidden=true;
-    message.hidden=false;
-    message.textContent='자동 배치를 실행하면 여기에 3D 모델이 표시됩니다.';
     modelViewer?.clear();
     return;
   }
   if(typeof ResizeObserver==='undefined')return;
-  message.hidden=false;
-  message.textContent='3D 모델을 만드는 중입니다.';
   try{
     if(!modelViewerLoad)modelViewerLoad=createModelViewer(host).catch(error=>{
       modelViewerLoad=null;
@@ -3265,8 +3262,6 @@ async function refreshModel() {
     host.hidden=false;
     modelViewer.show({parcel:site,buildable:currentBuildable(),zones:siteZones,plaza:layoutPlaza,buildings:placed,
       storyHeight:Number($('height').value),context:urbanContext});
-    message.textContent=placed.some(building=>building.m.referenceOnly)?
-      '검토용 3D · 외곽 미확정 동은 원본 세대 형상으로 표시합니다.':'검토용 3D · 배치도와 유닛별 층수 기준';
     $('showRender').disabled=false;
   }catch{
     if(update!==modelUpdate)return;
