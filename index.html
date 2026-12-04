@@ -206,10 +206,12 @@ main>aside{background:#fff}
 .setup-step[data-state=ready] .setup-number{color:var(--action)}
 .setup-disc{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--action);box-shadow:inset 0 0 0 1px #d8e1db;transition:background-color 200ms,color 200ms}
 .setup-disc .field-icon{width:20px;height:20px}
-.setup-check,.setup-step[data-state=ready] .setup-disc>.field-icon:not(.setup-check){display:none}
-.setup-step[data-state=ready] .setup-check{display:block}
-.setup-step[data-state=ready] .setup-disc{background:var(--action);color:#fff;box-shadow:none}
-.setup-step[data-state=loading] .setup-disc::after{content:"";position:absolute;inset:-3px;border:1px solid transparent;border-top-color:var(--action);border-right-color:var(--action);border-radius:50%;animation:setup-spin 800ms linear infinite}
+.setup-check,.setup-step[data-state=ready]:not(.setup-finishing) .setup-disc>.field-icon:not(.setup-check){display:none}
+.setup-step[data-state=ready]:not(.setup-finishing) .setup-check{display:block}
+.setup-step[data-state=ready]:not(.setup-finishing) .setup-disc{background:var(--action);color:#fff;box-shadow:none}
+.setup-step[data-state=loading] .setup-disc::after,.setup-step.setup-finishing .setup-disc::after{content:"";position:absolute;inset:-3px;border:1px solid transparent;border-top-color:var(--action);border-right-color:var(--action);border-radius:50%;animation:setup-spin 800ms linear infinite}
+.setup-step.setup-finishing .setup-disc::after{animation:setup-finish 500ms ease-out 1}
+@keyframes setup-finish{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes setup-spin{to{transform:rotate(360deg)}}
 .setup-label,.setup-state{display:block;min-width:0}
 .setup-label{font:14px NanumSquareExtraBold,system-ui,sans-serif}
@@ -232,8 +234,8 @@ main>aside{background:#fff}
 .setup-upload input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 .design-control{margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
 .sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
-@media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after{animation:none}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.62 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+@media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after,.setup-step.setup-finishing .setup-disc::after{animation:none}}
+</style><header>공동주택 규모검토 LAB <small>v0.3.63 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
 <section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
@@ -1412,6 +1414,11 @@ function referenceEnvelope(plan) {
 }
 
 $('trial').onchange=()=>{
+  if(setupSteps.get('lib').dataset.state!=='error'&&referencePlans.length){
+    const usable=coreAssemblyRequested?unitModules.some(module=>module.assembled):
+      unitModules.length||$('trial').checked;
+    setSetupStatus('lib',usable?'ready':'review',false);
+  }
   placed=[];
   layoutPlaza=null;
   draw();
@@ -1437,6 +1444,12 @@ function renderZoneRules() {
     input.placeholder='미지정 · 0 입력 시 배치 금지';
     if(passage){input.value='0';input.disabled=true;}
     input.oninput=clearLayoutGoalResult;
+    input.onchange=()=>{
+      const step=setupSteps.get('file');
+      if(step.dataset.state==='ready'&&[...$('zoneRules').querySelectorAll('input')].every(field=>field.validity.valid)){
+        setSetupStatus('file','ready',false);
+      }
+    };
     return [label,input];
   }).flat());
 }
@@ -1546,7 +1559,11 @@ function renderRegulationCandidates(){
       const input=document.createElement('input');
       input.type='checkbox';
       input.checked=candidate.confirmed;
-      input.onchange=()=>{candidate.confirmed=input.checked;clearLayoutGoalResult();};
+      input.onchange=()=>{
+        candidate.confirmed=input.checked;
+        clearLayoutGoalResult();
+        if(setupSteps.get('regulationFiles').dataset.state==='ready')setSetupStatus('regulationFiles','ready',false);
+      };
       label.append(input,' 이 대지에 적용 확인');
       item.append(label);
       if(candidate.kind==='zone'){
@@ -3862,7 +3879,13 @@ function setSetupStatus(id,state,collapse=true){
   const summary=files.length>1?files.length+'개 파일':filenames;
   const caption={empty:'파일 미등록',loading:'분석 중',ready:summary,review:'확인 필요',error:'파일 확인 오류'}[state];
   const status=step.querySelector('.setup-state');
+  step.classList.remove('setup-finishing');
   step.dataset.state=state;
+  if(state==='ready'&&!layoutMotion.matches){
+    // Restart the completion ring even when a previously applied setting is edited again.
+    void step.offsetWidth;
+    step.classList.add('setup-finishing');
+  }
   status.textContent=caption;
   status.title=[caption,filenames].filter(Boolean).join(' · ');
   step.querySelector('.setup-toggle').setAttribute('aria-label',step.querySelector('.setup-label').textContent+' · '+caption);
@@ -3878,6 +3901,9 @@ function setSetupStatus(id,state,collapse=true){
 for(const [id,step] of setupSteps){
   const input=$(id),toggle=step.querySelector('.setup-toggle');
   const upload=input.closest('.setup-upload'),error=step.querySelector('.setup-drop-error');
+  step.addEventListener('animationend',event=>{
+    if(event.animationName==='setup-finish')step.classList.remove('setup-finishing');
+  });
   toggle.onclick=()=>setSetupOpen(step,toggle.getAttribute('aria-expanded')!=='true');
   input.addEventListener('change',()=>{error.hidden=true;});
   upload.ondragover=event=>{
@@ -3904,6 +3930,10 @@ for(const [id,step] of setupSteps){
     input.dispatchEvent(new Event('change',{bubbles:true}));
   };
 }
+
+layoutMotion.addEventListener('change',event=>{
+  if(event.matches)for(const step of setupSteps.values())step.classList.remove('setup-finishing');
+});
 
 demo();
 document.fonts?.load('12px NanumSquareBold','중앙광장').then(()=>{draw();drawEditorPlan();}).catch(()=>{});
