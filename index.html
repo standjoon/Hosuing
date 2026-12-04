@@ -68,7 +68,7 @@ button:disabled{cursor:default;opacity:.55}
 #solarPanel output{font-size:12px;color:#d6dce2}
 .model-heading h2{font-size:16px;margin:0}
 .model-heading button{width:auto;margin:0}
-.model-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.model-actions{position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center}
 .model-hint,#modelMessage{font-size:12px;color:#526372;margin:6px 0}
 #modelViewport{position:relative;height:clamp(360px,62vh,650px);overflow:hidden;border:1px solid #dbe2e8;border-radius:6px}
 #modelViewport canvas{display:block;width:100%;height:100%;margin:0;border:0;cursor:grab;touch-action:none}
@@ -133,6 +133,7 @@ button.primary:not(:disabled):hover{background:var(--action-hover)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #pickPlaza[aria-pressed=true]{background:var(--selected);border-color:#9cc5a9;color:#155c32}
 .summary-table caption{background:#f5f8f6;border-color:var(--line)}
+.has-layout .summary-table caption{background:var(--action);color:#fff;border-color:var(--action)}
 .summary-table th,.summary-table td,#spacingControls,#outdoorNote{border-color:var(--line)}
 .summary-table td{color:#202925}
 #modelViewport{border-color:var(--line);background:#f3f6f4}
@@ -153,7 +154,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #layoutSettingsToggle{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0;padding:8px 9px;text-align:center;background:#fff;border:2px solid var(--action);color:var(--action);font:inherit;font-weight:600}
 #layoutSettingsToggle .field-icon:first-child,#layoutSettingsToggle .field-icon:last-child{justify-self:end}
 #layoutSettingsToggle[aria-expanded=true]{background:#fff}
-.project-setup:not(:has(.setup-step:not([data-state=ready])))+.design-control #layoutSettingsToggle[aria-expanded=false]{border-color:transparent;background:linear-gradient(105deg,#fff,#b9de92 50%,#fff) 50% 0 / 220% 100%;animation:layout-ready-sweep 2200ms ease-in-out infinite alternate}
+.has-layout #layoutSettingsToggle,.design-control:has(#run:disabled) #layoutSettingsToggle{background:#fff;border:1px solid #dce4de;color:var(--ink);padding:9px 10px}
+main:not(.has-layout) .project-setup:not(:has(.setup-step:not([data-state=ready])))+.design-control:not(:has(#run:disabled)) #layoutSettingsToggle[aria-expanded=false]{border-color:transparent;background:linear-gradient(105deg,#fff,#b9de92 50%,#fff) 50% 0 / 220% 100%;animation:layout-ready-sweep 2200ms ease-in-out infinite alternate}
 @keyframes layout-ready-sweep{from{background-position:0 0}to{background-position:100% 0}}
 #layoutSettingsToggle .field-icon:last-child{width:14px;transition:transform 180ms ease}
 #layoutSettingsToggle[aria-expanded=true] .field-icon:last-child{transform:rotate(90deg)}
@@ -186,7 +188,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @keyframes layout-bubble-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
   #layoutSettingsToggle,#layoutSettingsToggle .field-icon:last-child,.layout-item-disc{transition:none}
-  .project-setup:not(:has(.setup-step:not([data-state=ready])))+.design-control #layoutSettingsToggle[aria-expanded=false]{animation:none}
+  main:not(.has-layout) .project-setup:not(:has(.setup-step:not([data-state=ready])))+.design-control:not(:has(#run:disabled)) #layoutSettingsToggle[aria-expanded=false]{animation:none}
   .layout-field{animation:none}
 }
 
@@ -238,7 +240,7 @@ main>aside{background:#fff}
 .design-control{margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
 .sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
 @media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after,.setup-step.setup-finishing .setup-disc::after{animation:none}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.67 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.68 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
 <section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 10.4 1.5A3.4 3.4 0 0 1 19 17 M12 21V12 M9 15l3-3 3 3"/></svg><span>파일을 드래그하거나 선택</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
@@ -306,12 +308,13 @@ main>aside{background:#fff}
   </label>
 </div>
 </div></div><section id="modelPanel" class="model-panel" aria-labelledby="modelTitle" hidden>
-<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2><div class="model-actions"><label class="ui-switch"><input id="showRender" type="checkbox" role="switch" aria-label="렌더링" disabled><span class="switch-track" id="renderLabel" aria-hidden="true">렌더 OFF</span></label></div></div>
+<div class="model-heading"><h2 id="modelTitle">3D 배치 모델</h2></div>
 <p id="modelMessage" role="status" hidden></p>
 <p id="urbanStatus" hidden></p>
 <p id="urbanAttribution" class="model-hint" hidden><a id="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <span id="tileCredit" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> </span><a id="terrainCredit" href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">표고 © Open-Meteo · Copernicus DEM GLO-90</a></p>
 <small id="renderStatus" role="status" hidden></small>
 <div id="modelViewport" hidden>
+<div class="model-actions"><label class="ui-switch"><input id="showRender" type="checkbox" role="switch" aria-label="일조" disabled><span class="switch-track" id="renderLabel" aria-hidden="true">일조 OFF</span></label></div>
 <details id="solarPanel" open hidden>
 <summary>햇빛과 그림자</summary>
 <div class="solar-fields">
@@ -2631,6 +2634,7 @@ function report(){
   $('southResult').textContent=placed.length&&layoutConstraints?.southSettings?(placed.some(v=>windowRays(v).some(r=>r.inferred))?'100% (추정 포함)':'100% (지정 방향)'):'—';
   $('buildings').textContent=placed.length;
   const hasResult=Boolean(site&&placed.length);
+  document.querySelector('main').classList.toggle('has-layout',hasResult);
   const note=$('outdoorNote');
   note.hidden=!hasResult;
   $('outdoorArea').textContent='—';
@@ -3441,7 +3445,7 @@ async function createModelViewer(host) {
     light.castShadow=renderer.shadowMap.enabled=direct;
     renderer.shadowMap.needsUpdate=direct;
     if(groundShadow)groundShadow.visible=direct;
-    $('renderLabel').textContent=enabled?'렌더 ON':'렌더 OFF';
+    $('renderLabel').textContent=enabled?'일조 ON':'일조 OFF';
     render();
   }
 
@@ -3460,7 +3464,7 @@ async function createModelViewer(host) {
         environmentLoad=null;
         if(renderSwitch.checked){
           renderSwitch.checked=false;
-          renderStatus.textContent='HDRI 조명을 불러오지 못했습니다. 렌더를 다시 켜서 재시도하세요.';
+          renderStatus.textContent='HDRI 조명을 불러오지 못했습니다. 일조를 다시 켜서 재시도하세요.';
           renderStatus.hidden=false;
         }
       }
