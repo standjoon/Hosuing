@@ -153,16 +153,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #editPlan,#regionPreview{background:#f5f8f6}
 #urbanAttribution a{color:#53665a}
 @media(max-width:760px){header{padding:13px 16px}.results-pane{padding:12px}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.51 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+/* Layout settings open alongside the project controls. */
+.field-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.settings-group .settings-title,#layoutSettingsTitle{display:flex;align-items:center;gap:8px}
+.settings-title .field-icon,#layoutSettingsTitle .field-icon{color:#3f6850}
+#layoutSettingsToggle{display:flex;align-items:center;gap:9px;margin:0;padding:9px 10px;text-align:left;background:#f3f7f4;font:inherit}
+#layoutSettingsToggle span{flex:1}
+#layoutSettingsToggle[aria-expanded=true]{background:#e7f4eb;border-color:#a9c9b1;color:#185a32}
+#layoutSettingsToggle .field-icon:last-child{width:14px}
+#layoutSettingsPanel{position:fixed;z-index:10;top:var(--layout-panel-top,72px);left:var(--layout-panel-left,315px);width:min(720px,calc(100vw - var(--layout-panel-left,315px) - 18px));max-height:calc(100dvh - var(--layout-panel-top,72px) - 14px);overflow:auto;overscroll-behavior:contain;padding:0 16px 16px;background:#fff;border:1px solid #dbe6de;border-radius:12px;box-shadow:0 8px 26px #18273526}
+.layout-panel-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:#fff;padding:12px 1px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.settings-group #layoutSettingsTitle{margin:0;font-size:17px}
+#layoutSettingsClose{width:34px;height:34px;margin:0;display:grid;place-items:center;padding:0}
+.layout-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.layout-field,#plazaSetting{min-width:0;align-content:start;display:grid;gap:6px;background:#f7f9f8;border:1px solid var(--line);border-radius:8px;padding:10px}
+#plazaSetting[hidden]{display:none}
+.layout-field>label,#plazaSetting>label{display:flex;align-items:center;gap:6px;margin:0;color:#23362a}
+.layout-field label .field-icon,#plazaSetting label .field-icon{width:15px;height:15px;color:#4a6e56}
+.layout-switch-field>label{min-height:40px}
+.layout-switch-field label>span:first-child{display:flex;align-items:center;gap:6px}
+.layout-field small,.layout-note{font-size:11px;line-height:1.45;color:var(--muted)}
+.layout-note{grid-column:1/-1;padding:1px 3px}
+#layoutSettingsPanel input:not([type=checkbox]),#layoutSettingsPanel select{min-width:0;background:#fff}
+#layoutSettingsPanel #pickPlaza{margin:0}
+@media(max-width:760px){
+  #layoutSettingsPanel{left:10px;right:10px;width:auto}
+  .layout-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+}
+</style><header>공동주택 규모검토 LAB <small>v0.3.52 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
-</section><section class="settings-group"><h2>법규자료</h2>
+</section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v17 M7 21h10 M4 7h16 M6 7l-3 6h6z M18 7l-3 6h6z"/></svg>법규자료</h2>
 <label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
 <input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
 
-<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2>대지 DXF</h2><label for="file">대지 도면 (DXF)</label><input id="file" type="file" accept=".dxf">
+<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"/></svg>대지 DXF</h2><label for="file">대지 도면 (DXF)</label><input id="file" type="file" accept=".dxf">
 <p id="boundaryStatus" role="status"></p><button id="load" type="button">대지 적용</button>
 <dialog id="regionChoice" aria-labelledby="regionTitle" hidden><div class="region-heading"><h3 id="regionTitle"></h3><button id="regionClose" type="button">닫기</button></div><p id="regionHelp"></p>
 <div class="region-zoom"><button id="regionZoomOut" type="button" aria-label="축소">−</button><button id="regionZoomReset" type="button">전체 보기</button><button id="regionZoomIn" type="button" aria-label="확대">+</button></div>
@@ -170,15 +197,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <div id="regionPages" class="region-actions" hidden><button id="regionEarlier" type="button">이전 후보</button><span id="regionPage"></span><button id="regionLater" type="button">다음 후보</button></div>
 <select id="regionSelect" aria-labelledby="regionTitle"></select><button id="zonePick" type="button" hidden>특수영역 추가·해제</button><button id="passagePick" type="button" hidden>공공보행통로 지정·해제</button><p id="regionPicked"></p>
 <div class="region-actions"><button id="regionBack" type="button">이전 단계</button><button id="regionApply" type="button" class="primary">다음</button></div>
-</dialog><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label class="ui-switch"><span>기존 완성 주동 비교 실험</span><input id="trial" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></section><section class="settings-group"><h2>배치 설정</h2><label for="fixedBuildings">고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동">
-<label for="allowedTypes">사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A">
-<label for="target">목표 세대수</label><input id="target" type="number" min="1" value="364"><label for="targetTolerance">목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"><label class="ui-switch"><span>목표 초과 허용 (허용 오차 범위 내)</span><input id="allowOverTarget" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label><label for="height">층고 (mm)</label><input id="height" type="number" min="1" value="2850"><label for="ratio">인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"><label for="floors">최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"><label for="layoutGoal">배치 목표 (선택)</label><select id="layoutGoal">
-<option value="">목표 세대수 우선</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select>
-<div id="plazaSetting" hidden><label for="plazaSize">광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25">
+</dialog><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label class="ui-switch"><span>기존 완성 주동 비교 실험</span><input id="trial" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></section><section class="settings-group"><h2><button id="layoutSettingsToggle" type="button" aria-expanded="false" aria-controls="layoutSettingsPanel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg><span>배치 설정</span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h2>
+<section id="layoutSettingsPanel" aria-labelledby="layoutSettingsTitle" hidden>
+<div class="layout-panel-heading"><h2 id="layoutSettingsTitle" tabindex="-1"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg>배치 설정</h2><button id="layoutSettingsClose" type="button" aria-label="배치 설정 닫기"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div>
+<div class="layout-fields"><div class="layout-field"><label for="fixedBuildings"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V9h7v12 M14 21V3h7v18 M6 13h1 M6 17h1 M17 7h1 M17 11h1 M17 15h1"/></svg>고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동"></div>
+<div class="layout-field"><label for="allowedTypes"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>사용 평형 (선택)</label><input id="allowedTypes" type="text" placeholder="예: 59, 84A"></div>
+<div class="layout-field"><label for="target"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-8-8 8 8 0 0 1 8 8z M16 12a4 4 0 1 1-4-4 4 4 0 0 1 4 4z M12 12h.01"/></svg>목표 세대수</label><input id="target" type="number" min="1" value="364"></div><div class="layout-field"><label for="targetTolerance"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17L17 3l4 4L7 21z M14 6l2 2 M10 10l2 2 M6 14l2 2"/></svg>목표 허용 오차 (%)</label><input id="targetTolerance" type="number" min="0" max="10" step="0.5" value="1"></div><div class="layout-field layout-switch-field"><label class="ui-switch"><span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16 M4 12h16"/></svg>목표 초과 허용 (허용 오차 범위 내)</span><input id="allowOverTarget" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div><div class="layout-field"><label for="height"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4h8 M8 20h8 M12 4v16 M9 7l3-3 3 3 M9 17l3 3 3-3"/></svg>층고 (mm)</label><input id="height" type="number" min="1" value="2850"></div><div class="layout-field"><label for="ratio"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5v14 M20 5v14 M4 12h16 M7 9l-3 3 3 3 M17 9l3 3-3 3"/></svg>인동거리 H 배율</label><input id="ratio" type="number" min="0" step="0.05" value="0.8"></div><div class="layout-field"><label for="floors"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg>최고 층수</label><input id="floors" type="number" min="1" max="60" value="18"></div><div class="layout-field"><label for="layoutGoal"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>배치 목표 (선택)</label><select id="layoutGoal">
+<option value="">목표 세대수 우선</option><option value="plaza">중앙광장 중심</option><option value="fewest">최소 동수</option></select></div>
+<div id="plazaSetting" hidden><label for="plazaSize"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"/></svg>광장 한 변 (m)</label><input id="plazaSize" type="number" min="1" step="1" value="25">
 <button id="pickPlaza" type="button" aria-pressed="false">광장 위치 선택</button>
 <small id="plazaStatus" role="status">자동으로 위치 찾기</small></div>
-<label for="southRange">정남 기준 허용 각도 (±°)</label><input id="southRange" type="number" min="0" max="85" value="60"><label for="buildingAngle">주동 기준축 (°)</label><input id="buildingAngle" type="number" step="any" placeholder="비워두면 자동"><small>도면 오른쪽에서 반시계방향. 60° 입력 시 모든 동이 60°·150° 축을 공유합니다.</small><small>전 세대 남향 필수 · 주채광면 미확인 후보 제외 · 동일 동 내부 차폐 검토</small><label for="floorStep">동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3">
-<label class="ui-switch"><span>동일 세대수에서 단차안 우선</span><input id="preferStep" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label><button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
+<div class="layout-field"><label for="southRange"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/></svg>정남 기준 허용 각도 (±°)</label><input id="southRange" type="number" min="0" max="85" value="60"></div><div class="layout-field"><label for="buildingAngle"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16 M4 20L18 6 M13 6h5v5"/></svg>주동 기준축 (°)</label><input id="buildingAngle" type="number" step="any" placeholder="비워두면 자동"><small>도면 오른쪽에서 반시계방향. 60° 입력 시 모든 동이 60°·150° 축을 공유합니다.</small></div><div class="layout-note"><small>전 세대 남향 필수 · 주채광면 미확인 후보 제외 · 동일 동 내부 차폐 검토</small></div><div class="layout-field"><label for="floorStep"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h6v-6h6V8h6"/></svg>동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3"></div>
+<div class="layout-field layout-switch-field"><label class="ui-switch"><span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h6v-6h6V8h6"/></svg>동일 세대수에서 단차안 우선</span><input id="preferStep" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></div>
+</section>
+<button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
 <div class="plan-map"><canvas id="canvas" aria-label="주동 배치도"></canvas><div id="plazaGhost" aria-hidden="true" hidden></div></div>
 <div class="summary-panel">
 <table class="summary-table" aria-describedby="outdoorNote">
@@ -1579,7 +1611,7 @@ $('plazaSize').oninput=clearLayoutGoalResult;
 $('pickPlaza').onclick=()=>{
   pickingPlaza=!pickingPlaza;
   draw();
-  if(pickingPlaza)$('canvas').scrollIntoView({block:'nearest'});
+  if(pickingPlaza){setLayoutSettingsOpen(false);$('canvas').scrollIntoView({block:'nearest'});}
 };
 function findCentralPlaza(size,boundary,zoneRules) {
   const [x0,y0,x1,y1]=bounds(boundary);
@@ -2058,7 +2090,7 @@ if(typeof window.addEventListener==='function'){
   window.addEventListener('scroll',closePlanTooltip,{passive:true,capture:true});
   window.addEventListener('keydown',event=>{if(event.key==='Escape'){
     closePlanTooltip();
-    if(pickingPlaza){pickingPlaza=false;draw();$('pickPlaza').focus();}
+    if(pickingPlaza){pickingPlaza=false;draw();$('layoutSettingsToggle').focus();}
   }});
 }
 
@@ -3588,6 +3620,31 @@ $('solarPanel').onclick=event=>{
   modelViewer?.applyRender();
 };
 
+function positionLayoutSettings(){
+  const panel=$('layoutSettingsPanel'),sidebar=document.querySelector('main>aside');
+  if(panel.hidden)return;
+  const frame=sidebar.getBoundingClientRect();
+  const mobile=window.matchMedia('(max-width:760px)').matches;
+  panel.style.setProperty('--layout-panel-left',Math.ceil(frame.right+12)+'px');
+  panel.style.setProperty('--layout-panel-top',(mobile?12:Math.max(12,Math.ceil(frame.top+12)))+'px');
+}
+function setLayoutSettingsOpen(open,restoreFocus=false){
+  const button=$('layoutSettingsToggle'),panel=$('layoutSettingsPanel');
+  panel.hidden=!open;
+  button.setAttribute('aria-expanded',String(open));
+  if(open){positionLayoutSettings();$('layoutSettingsTitle').focus({preventScroll:true});}
+  else if(restoreFocus)button.focus({preventScroll:true});
+}
+$('layoutSettingsToggle').onclick=()=>setLayoutSettingsOpen($('layoutSettingsPanel').hidden,true);
+$('layoutSettingsClose').onclick=()=>setLayoutSettingsOpen(false,true);
+document.addEventListener('pointerdown',event=>{
+  if($('layoutSettingsPanel').hidden)return;
+  if(!$('layoutSettingsPanel').contains(event.target)&&!$('layoutSettingsToggle').contains(event.target))setLayoutSettingsOpen(false);
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('layoutSettingsPanel').hidden)setLayoutSettingsOpen(false,true);
+});
+window.addEventListener('resize',positionLayoutSettings);
 demo();
 document.fonts?.load('12px NanumSquareBold','중앙광장').then(()=>{draw();drawEditorPlan();}).catch(()=>{});
 </script></html>
