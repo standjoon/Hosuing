@@ -224,7 +224,7 @@ main>aside{background:#fff}
 .setup-body p{margin:6px 0}
 .setup-body details{margin-top:5px}
 .setup-body summary{cursor:pointer;color:var(--action-hover)}
-.setup-upload{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:4px 7px;padding:8px;border:1px solid #d0ddd4;border-radius:6px;background:#fff;color:var(--action);cursor:pointer}
+.setup-upload{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:4px 8px;min-height:60px;margin-inline:-4px;padding:11px 10px;border:1px solid #d0ddd4;border-radius:6px;background:#fff;color:var(--action);cursor:pointer}
 .setup-upload:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .setup-upload.is-dragging{background:#e7f4eb;border-color:var(--action)}
 .setup-upload .field-icon{width:17px;height:17px}
@@ -233,7 +233,7 @@ main>aside{background:#fff}
 .design-control{margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
 .sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
 @media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after{animation:none}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.61 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.62 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
 <section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
