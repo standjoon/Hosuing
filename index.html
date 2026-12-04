@@ -161,26 +161,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #layoutSettingsToggle span{flex:1}
 #layoutSettingsToggle[aria-expanded=true]{background:#e7f4eb;border-color:#a9c9b1;color:#185a32}
 #layoutSettingsToggle .field-icon:last-child{width:14px}
-#layoutSettingsPanel{position:fixed;z-index:10;top:var(--layout-panel-top,72px);left:var(--layout-panel-left,315px);width:min(720px,calc(100vw - var(--layout-panel-left,315px) - 18px));max-height:calc(100dvh - var(--layout-panel-top,72px) - 14px);overflow:auto;overscroll-behavior:contain;padding:0 16px 16px;background:#fff;border:1px solid #dbe6de;border-radius:12px;box-shadow:0 8px 26px #18273526}
-.layout-panel-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:#fff;padding:12px 1px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+#layoutSettingsPanel{position:fixed;z-index:10;top:var(--layout-panel-top,72px);left:var(--layout-panel-left,315px);width:min(960px,calc(100vw - var(--layout-panel-left,315px) - 14px));max-height:calc(100dvh - var(--layout-panel-top,72px) - 14px);overflow:auto;overscroll-behavior:contain;padding:0 12px 12px;background:#fff;border:1px solid #dbe6de;border-radius:12px;box-shadow:0 8px 26px #18273526}
+.layout-panel-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:#fff;padding:8px 1px;margin-bottom:8px;border-bottom:1px solid var(--line)}
 .settings-group #layoutSettingsTitle{margin:0;font-size:17px}
 #layoutSettingsClose{width:34px;height:34px;margin:0;display:grid;place-items:center;padding:0}
-.layout-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
-.layout-field,#plazaSetting{min-width:0;align-content:start;display:grid;gap:6px;background:#f7f9f8;border:1px solid var(--line);border-radius:8px;padding:10px}
+.layout-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.layout-field,#plazaSetting{min-width:0;align-content:start;display:grid;gap:4px;background:#f7f9f8;border:1px solid var(--line);border-radius:8px;padding:7px 8px}
 #plazaSetting[hidden]{display:none}
 .layout-field>label,#plazaSetting>label{display:flex;align-items:center;gap:6px;margin:0;color:#23362a}
 .layout-field label .field-icon,#plazaSetting label .field-icon{width:15px;height:15px;color:#4a6e56}
 .layout-switch-field>label{min-height:40px}
 .layout-switch-field label>span:first-child{display:flex;align-items:center;gap:6px}
 .layout-field small,.layout-note{font-size:11px;line-height:1.45;color:var(--muted)}
-.layout-note{grid-column:1/-1;padding:1px 3px}
-#layoutSettingsPanel input:not([type=checkbox]),#layoutSettingsPanel select{min-width:0;background:#fff}
+.layout-note{align-self:center;padding:1px 4px}
+#layoutSettingsPanel input:not([type=checkbox]),#layoutSettingsPanel select{min-width:0;background:#fff;padding:6px 8px}
 #layoutSettingsPanel #pickPlaza{margin:0}
+@media(min-width:761px) and (max-width:1000px){.layout-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){
   #layoutSettingsPanel{left:10px;right:10px;width:auto}
   .layout-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.53 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.54 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -3631,7 +3632,9 @@ function positionLayoutSettings(){
     setLayoutSettingsOpen(false);
     return;
   }
-  const top=mobile?12:Math.max(frame.top,Math.min(trigger.top,frame.bottom-68));
+  const minTop=mobile?10:frame.top+8;
+  const fullHeight=panel.scrollHeight+panel.offsetHeight-panel.clientHeight;
+  const top=mobile?minTop:Math.max(minTop,Math.min(trigger.top,window.innerHeight-fullHeight-14));
   panel.style.setProperty('--layout-panel-top',top+'px');
 }
 function setLayoutSettingsOpen(open,restoreFocus=false){
@@ -3639,11 +3642,7 @@ function setLayoutSettingsOpen(open,restoreFocus=false){
   panel.hidden=!open;
   button.setAttribute('aria-expanded',String(open));
   if(open){
-    if(!window.matchMedia('(max-width:760px)').matches){
-      const sidebar=document.querySelector('main>aside');
-      const room=sidebar.getBoundingClientRect().bottom-button.getBoundingClientRect().top;
-      if(room<220)sidebar.scrollTop+=220-room;
-    }
+    panel.scrollTop=0;
     positionLayoutSettings();
     if(!panel.hidden)$('layoutSettingsTitle').focus({preventScroll:true});
   }
@@ -3660,6 +3659,10 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('resize',positionLayoutSettings);
 document.querySelector('main>aside').addEventListener('scroll',positionLayoutSettings,{passive:true});
+if(typeof ResizeObserver!=='undefined'){
+  const layoutSizeObserver=new ResizeObserver(positionLayoutSettings);
+  layoutSizeObserver.observe(document.querySelector('.layout-fields'));
+}
 demo();
 document.fonts?.load('12px NanumSquareBold','중앙광장').then(()=>{draw();drawEditorPlan();}).catch(()=>{});
 </script></html>
