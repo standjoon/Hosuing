@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #layoutSettingsPanel{left:10px;right:10px;width:auto}
   .layout-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.52 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.53 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -3626,13 +3626,27 @@ function positionLayoutSettings(){
   const frame=sidebar.getBoundingClientRect();
   const mobile=window.matchMedia('(max-width:760px)').matches;
   panel.style.setProperty('--layout-panel-left',Math.ceil(frame.right+12)+'px');
-  panel.style.setProperty('--layout-panel-top',(mobile?12:Math.max(12,Math.ceil(frame.top+12)))+'px');
+  const trigger=$('layoutSettingsToggle').getBoundingClientRect();
+  if(!mobile&&(trigger.bottom<=frame.top||trigger.top>=frame.bottom)){
+    setLayoutSettingsOpen(false);
+    return;
+  }
+  const top=mobile?12:Math.max(frame.top,Math.min(trigger.top,frame.bottom-68));
+  panel.style.setProperty('--layout-panel-top',top+'px');
 }
 function setLayoutSettingsOpen(open,restoreFocus=false){
   const button=$('layoutSettingsToggle'),panel=$('layoutSettingsPanel');
   panel.hidden=!open;
   button.setAttribute('aria-expanded',String(open));
-  if(open){positionLayoutSettings();$('layoutSettingsTitle').focus({preventScroll:true});}
+  if(open){
+    if(!window.matchMedia('(max-width:760px)').matches){
+      const sidebar=document.querySelector('main>aside');
+      const room=sidebar.getBoundingClientRect().bottom-button.getBoundingClientRect().top;
+      if(room<220)sidebar.scrollTop+=220-room;
+    }
+    positionLayoutSettings();
+    if(!panel.hidden)$('layoutSettingsTitle').focus({preventScroll:true});
+  }
   else if(restoreFocus)button.focus({preventScroll:true});
 }
 $('layoutSettingsToggle').onclick=()=>setLayoutSettingsOpen($('layoutSettingsPanel').hidden,true);
@@ -3645,6 +3659,7 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!$('layoutSettingsPanel').hidden)setLayoutSettingsOpen(false,true);
 });
 window.addEventListener('resize',positionLayoutSettings);
+document.querySelector('main>aside').addEventListener('scroll',positionLayoutSettings,{passive:true});
 demo();
 document.fonts?.load('12px NanumSquareBold','중앙광장').then(()=>{draw();drawEditorPlan();}).catch(()=>{});
 </script></html>
