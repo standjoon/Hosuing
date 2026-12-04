@@ -54,6 +54,7 @@ button:disabled{cursor:default;opacity:.55}
   body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
   main{min-height:0;grid-template-rows:minmax(0,1fr)}
   main>aside,main>.results-pane{min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+  main>aside{scrollbar-width:none}
 }
 
 .model-panel{margin-top:14px;border:1px solid #d4dce3;border-radius:8px;background:#fff;padding:12px}
@@ -179,7 +180,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .layout-field>label,#plazaSetting>label{display:flex;align-items:center;gap:6px;margin:0 0 6px;color:#23362a}
 .layout-field label .field-icon{width:15px;height:15px;color:#4a6e56}
 #allowedTypes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.unit-type-option{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:38px;margin:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--action);cursor:pointer}
+.unit-type-option{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:38px;margin:0;font:16px NanumSquareExtraBold,system-ui,sans-serif;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--action);cursor:pointer}
 .unit-type-option:hover{background:#edf7ef}
 .unit-type-option:has(:checked){background:var(--action);border-color:var(--action);color:#fff}
 .unit-type-option:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
@@ -193,7 +194,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #layoutSettingsToggle,#layoutSettingsToggle .field-icon:last-child,.layout-item-disc{transition:none}
   .layout-field{animation:none}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.58 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.59 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
