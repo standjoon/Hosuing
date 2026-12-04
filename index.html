@@ -192,20 +192,23 @@ main>aside{background:#fff}
 .design-control h3{margin:0 0 8px}
 .sidebar-heading{margin:0 0 9px;color:#54645b;font:11px NanumSquareExtraBold,system-ui,sans-serif;letter-spacing:.065em}
 .sidebar-heading span{letter-spacing:0;margin-left:5px}
-.setup-step{position:relative;padding-left:29px}
-.setup-step:not(:last-child)::before{content:"";position:absolute;left:10px;top:27px;bottom:-27px;width:1px;background:#d8e1db;transition:background-color 200ms}
+.project-setup,.setup-step{padding:0}
+.setup-step{position:relative}
+.setup-step+.setup-step{margin-top:8px}
+.setup-step:not(:last-child)::before{content:"";position:absolute;z-index:1;pointer-events:none;left:17px;top:26px;bottom:-34px;width:1px;background:#d8e1db;transition:background-color 200ms}
 .setup-step[data-state=ready]::before{background:var(--action)}
 .setup-module{border-radius:8px;transition:background-color 200ms}
 .setup-module:has(.setup-toggle[aria-expanded=true]){background:#edf3ef}
 .setup-module h3{margin:0}
-.setup-toggle{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) 13px;align-items:center;gap:8px;text-align:left;width:100%;margin:0;padding:7px 6px;border:0;border-radius:8px;background:transparent}
-.setup-number{position:absolute;left:-29px;top:50%;translate:0 -50%;width:22px;padding:3px 0;text-align:center;background:#fff;color:#6a786f;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.setup-toggle[aria-expanded=true] .setup-number,.setup-step[data-state=ready] .setup-number{color:var(--action)}
-.setup-disc{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e7efe9;color:var(--action);transition:background-color 200ms,color 200ms}
+.setup-toggle{position:relative;display:grid;grid-template-columns:22px 38px minmax(0,1fr) 13px;align-items:center;gap:8px;text-align:left;width:100%;margin:0;padding:7px 6px;border:0;border-radius:8px;background:transparent}
+.setup-number{position:relative;z-index:2;width:22px;padding:3px 0;text-align:center;background:#fff;color:#6a786f;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.setup-toggle[aria-expanded=true] .setup-number{background:#edf3ef}
+.setup-step[data-state=ready] .setup-number{color:var(--action)}
+.setup-disc{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--action);box-shadow:inset 0 0 0 1px #d8e1db;transition:background-color 200ms,color 200ms}
 .setup-disc .field-icon{width:20px;height:20px}
 .setup-check,.setup-step[data-state=ready] .setup-disc>.field-icon:not(.setup-check){display:none}
 .setup-step[data-state=ready] .setup-check{display:block}
-.setup-toggle[aria-expanded=true] .setup-disc,.setup-step[data-state=ready] .setup-disc{background:var(--action);color:#fff}
+.setup-step[data-state=ready] .setup-disc{background:var(--action);color:#fff;box-shadow:none}
 .setup-step[data-state=loading] .setup-disc::after{content:"";position:absolute;inset:-3px;border:1px solid transparent;border-top-color:var(--action);border-right-color:var(--action);border-radius:50%;animation:setup-spin 800ms linear infinite}
 @keyframes setup-spin{to{transform:rotate(360deg)}}
 .setup-label,.setup-state{display:block;min-width:0}
@@ -217,7 +220,7 @@ main>aside{background:#fff}
 .setup-content{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 220ms cubic-bezier(.16,1,.3,1),opacity 200ms cubic-bezier(.16,1,.3,1);overflow:hidden;overflow:clip}
 .setup-module:has(.setup-toggle[aria-expanded=true]) .setup-content{grid-template-rows:1fr;opacity:1}
 .setup-content>div{min-height:0;min-width:0}
-.setup-body{padding:2px 8px 9px;overflow-wrap:anywhere}
+.setup-body{padding:2px 8px 9px 26px;overflow-wrap:anywhere}
 .setup-body p{margin:6px 0}
 .setup-body details{margin-top:5px}
 .setup-body summary{cursor:pointer;color:var(--action-hover)}
@@ -227,10 +230,10 @@ main>aside{background:#fff}
 .setup-upload .field-icon{width:17px;height:17px}
 .setup-file-name{grid-column:2;color:#54645b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setup-upload input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
-.design-control{margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.design-control{margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
 .sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
 @media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after{animation:none}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.60 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.61 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
 <section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
