@@ -150,9 +150,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:760px){header{padding:13px 16px}.results-pane{padding:12px}}
 /* Layout settings open alongside the project controls. */
 .field-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#layoutSettingsToggle{display:flex;align-items:center;gap:9px;margin:0;padding:8px 9px;text-align:left;background:#fff;border:2px solid var(--action);color:var(--action);font:inherit;font-weight:600;transition:background-color 180ms ease}
-#layoutSettingsToggle span{flex:1}
-#layoutSettingsToggle:not(:disabled):hover,#layoutSettingsToggle[aria-expanded=true]{background:var(--selected)}
+#layoutSettingsToggle{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0;padding:8px 9px;text-align:center;background:#fff;border:2px solid var(--action);color:var(--action);font:inherit;font-weight:600;transition:background-color 180ms ease}
+#layoutSettingsToggle .field-icon:first-child,#layoutSettingsToggle .field-icon:last-child{justify-self:end}
+#layoutSettingsToggle[aria-expanded=true]{background:var(--selected)}
+#layoutSettingsToggle:not(:disabled):hover{background:linear-gradient(105deg,#fff,#e5f2d5 50%,#fff) 100% 0 / 220% 100%;animation:layout-hover-sweep 800ms ease-out both}
+@keyframes layout-hover-sweep{from{background-position:0 0}to{background-position:100% 0}}
 #layoutSettingsToggle .field-icon:last-child{width:14px;transition:transform 180ms ease}
 #layoutSettingsToggle[aria-expanded=true] .field-icon:last-child{transform:rotate(90deg)}
 #layoutSettingsPanel{position:fixed;z-index:18;top:var(--layout-panel-top);left:var(--layout-panel-left);width:min(770px,calc(100% - var(--layout-panel-left) - 8px));padding:0;pointer-events:none}
@@ -184,6 +186,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @keyframes layout-bubble-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
   #layoutSettingsToggle,#layoutSettingsToggle .field-icon:last-child,.layout-item-disc{transition:none}
+  #layoutSettingsToggle:not(:disabled):hover{animation:none;background:var(--selected)}
   .layout-field{animation:none}
 }
 
@@ -226,32 +229,32 @@ main>aside{background:#fff}
 .setup-body p{margin:6px 0}
 .setup-body details{margin-top:5px}
 .setup-body summary{cursor:pointer;color:var(--action-hover)}
-.setup-upload{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:4px 8px;min-height:60px;margin-inline:-4px;padding:11px 10px;border:1px solid #d0ddd4;border-radius:6px;background:#fff;color:var(--action);cursor:pointer}
+.setup-upload{position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-content:center;justify-items:center;gap:5px;min-height:90px;margin-inline:-8px -4px;padding:12px 10px;text-align:center;border:1px solid #d0ddd4;border-radius:6px;background:#fff;color:var(--action);cursor:pointer}
 .setup-upload:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .setup-upload.is-dragging{background:#e7f4eb;border-color:var(--action)}
-.setup-upload .field-icon{width:17px;height:17px}
-.setup-file-name{grid-column:2;color:#54645b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setup-upload .field-icon{width:22px;height:22px}
+.setup-file-name{max-width:100%;color:#54645b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setup-upload input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 .design-control{margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
 .sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
 @media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after,.setup-step.setup-finishing .setup-disc::after{animation:none}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.63 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.64 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
 <section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
-<div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
+<div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 10.4 1.5A3.4 3.4 0 0 1 19 17 M12 21V12 M9 15l3-3 3 3"/></svg><span>파일을 드래그하거나 선택</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div></div></div></div>
 </div></section>
 <section class="setup-step" data-source="regulationFiles" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="regulationFilesSetup"><span class="setup-number" aria-hidden="true">02</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v17 M7 21h10 M4 7h16 M6 7l-3 6h6z M18 7l-3 6h6z"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">법규자료</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
-<div id="regulationFilesSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF, TXT, MD</span><input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple aria-label="지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)"></label><p class="setup-drop-error" role="status" hidden></p>
+<div id="regulationFilesSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 10.4 1.5A3.4 3.4 0 0 1 19 17 M12 21V12 M9 15l3-3 3 3"/></svg><span>파일을 드래그하거나 선택</span><span class="setup-file-name">PDF, TXT, MD</span><input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple aria-label="지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)"></label><p class="setup-drop-error" role="status" hidden></p>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
 
 <details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></div></div></div>
 </div></section>
 <section class="setup-step" data-source="file" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="fileSetup"><span class="setup-number" aria-hidden="true">03</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">대지 DXF</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
-<div id="fileSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">DXF</span><input id="file" type="file" accept=".dxf" aria-label="대지 도면 (DXF)"></label><p class="setup-drop-error" role="status" hidden></p>
+<div id="fileSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 10.4 1.5A3.4 3.4 0 0 1 19 17 M12 21V12 M9 15l3-3 3 3"/></svg><span>파일을 드래그하거나 선택</span><span class="setup-file-name">DXF</span><input id="file" type="file" accept=".dxf" aria-label="대지 도면 (DXF)"></label><p class="setup-drop-error" role="status" hidden></p>
 <p id="boundaryStatus" role="status"></p><button id="load" type="button">대지 적용</button>
 <dialog id="regionChoice" aria-labelledby="regionTitle" hidden><div class="region-heading"><h3 id="regionTitle"></h3><button id="regionClose" type="button">닫기</button></div><p id="regionHelp"></p>
 <div class="region-zoom"><button id="regionZoomOut" type="button" aria-label="축소">−</button><button id="regionZoomReset" type="button">전체 보기</button><button id="regionZoomIn" type="button" aria-label="확대">+</button></div>
@@ -263,7 +266,7 @@ main>aside{background:#fff}
 </div></section>
 <section class="setup-step" data-source="lib" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="libSetup"><span class="setup-number" aria-hidden="true">04</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">단위세대</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
-<div id="libSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">DXF · 여러 파일 가능</span><input id="lib" type="file" accept=".dxf" multiple aria-label="주거 유닛·주동 DXF (여러 파일 선택)"></label><p class="setup-drop-error" role="status" hidden></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label class="ui-switch"><span>기존 완성 주동 비교 실험</span><input id="trial" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></div></div></div>
+<div id="libSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 10.4 1.5A3.4 3.4 0 0 1 19 17 M12 21V12 M9 15l3-3 3 3"/></svg><span>파일을 드래그하거나 선택</span><span class="setup-file-name">DXF · 여러 파일 가능</span><input id="lib" type="file" accept=".dxf" multiple aria-label="주거 유닛·주동 DXF (여러 파일 선택)"></label><p class="setup-drop-error" role="status" hidden></p><p id="unitStatus" role="status"></p></div></div></div>
 </div></section></section>
 <section class="design-control" aria-labelledby="designControlTitle"><h2 id="designControlTitle" class="sidebar-heading">DESIGN CONTROL <span>배치 계획 및 실행</span></h2><h3><button id="layoutSettingsToggle" type="button" aria-expanded="false" aria-controls="layoutSettingsPanel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg><span>배치 설정</span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <section id="layoutSettingsPanel" aria-label="배치 설정" hidden inert>
@@ -336,7 +339,7 @@ main>aside{background:#fff}
 <div class="editor-actions"><button id="closeBuildingEdit" type="button">닫기</button><button class="primary" id="applyBuildingEdit" type="button">변경 적용</button></div>
 </dialog></section></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script><script>
-'use strict';const $=id=>document.getElementById(id);let site,limit,buildableRegions=[],mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,layoutConstraints=null,scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;siteReview=null;buildableRegions=[];closeSiteReview();$('regionChoice').hidden=true;$('load').textContent='대지 적용';unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('trial').checked=false;$('trialOption').hidden=true;$('runStatus').textContent='';$('boundaryStatus').textContent='';$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];for(const m of mods){const [x0,y0,x1,y1]=bounds(m.poly),w=(x1-x0)/m.units;m.hatches=Array.from({length:m.units},(_,i)=>rect(x0+i*w,y0,w,y1-y0));m.geometry=m.hatches.map((p,i)=>({layer:'DAYLIGHT_WINDOW',points:[[x0+(i+.5)*w,y0],[x0+(i+.5)*w,y0-1000]],unitIndex:i}));}placed=[];layoutPlaza=null;draw();report()}
+'use strict';const $=id=>document.getElementById(id);let site,limit,buildableRegions=[],mods,dxfBoundaries=null,siteLoad=0,siteError="",unitLoad=0,unitModules=[],referencePlans=[],coreAssemblyRequested=false,unitLoading=false,placed=[],layoutPlaza=null,siteZones=[],layoutSpacing=null,layoutConstraints=null,scale=1,offset=[0,0];const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const area=p=>Math.abs(edges(p).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;const pd=(p,a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};const proper=(a,b,c,d)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;function inside(p,q){if(edges(q).some(([a,b])=>pd(p,a,b)<1e-5))return true;let v=false;for(let [a,b] of edges(q))if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v}function covers(q,p){return p.every(a=>inside(a,q))&&edges(p).every(([a,b])=>inside([(a[0]+b[0])/2,(a[1]+b[1])/2],q)&&!edges(q).some(([c,d])=>proper(a,b,c,d)))}function distance(p,q){if(p.some(a=>inside(a,q))||q.some(a=>inside(a,p)))return 0;let m=Infinity;for(let [a,b] of edges(p))for(let [c,d] of edges(q)){if(proper(a,b,c,d))return 0;m=Math.min(m,pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}return m}const bounds=p=>[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))];const transform=(p,x,y,a)=>p.map(([u,v])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)]);function demo(){siteLoad++;siteReview=null;buildableRegions=[];closeSiteReview();$('regionChoice').hidden=true;$('load').textContent='대지 적용';unitLoad++;unitLoading=false;unitModules=[];referencePlans=[];coreAssemblyRequested=false;$('runStatus').textContent='';$('boundaryStatus').textContent='';$("lib").value="";$("unitStatus").textContent="";siteError="";dxfBoundaries=null;siteZones=[];renderZoneRules();$("file").value="";site=rect(0,0,160000,150000);limit=rect(6000,6000,148000,138000);mods=[{name:'가상 3호',units:3,poly:rect(-12000,-7000,24000,14000)},{name:'가상 4호',units:4,poly:rect(-18000,-8000,36000,16000)}];for(const m of mods){const [x0,y0,x1,y1]=bounds(m.poly),w=(x1-x0)/m.units;m.hatches=Array.from({length:m.units},(_,i)=>rect(x0+i*w,y0,w,y1-y0));m.geometry=m.hatches.map((p,i)=>({layer:'DAYLIGHT_WINDOW',points:[[x0+(i+.5)*w,y0],[x0+(i+.5)*w,y0-1000]],unitIndex:i}));}placed=[];layoutPlaza=null;draw();report()}
 
 const ARC_TOLERANCE_MM = 1;
 
@@ -1350,8 +1353,6 @@ $('lib').onchange = async () => {
   unitModules = [];
   referencePlans = [];
   coreAssemblyRequested=false;
-  $('trial').checked=false;
-  $('trialOption').hidden=true;
   $('runStatus').textContent='';
   placed = [];
   layoutPlaza = null;
@@ -1370,7 +1371,6 @@ $('lib').onchange = async () => {
   coreAssemblyRequested=cores.length>0;
   const plans = imported.flatMap(item=>item.blockPlans||[]);
   referencePlans = plans.filter(plan=>plan.referenceOnly);
-  $('trialOption').hidden = !referencePlans.length;
   unitModules = [...imported.flatMap(item=>item.template?[item.template]:[]),
     ...plans.filter(plan=>!plan.referenceOnly)];
   const messages = results.flatMap((result,i)=>result.status==='rejected'?
@@ -1393,9 +1393,9 @@ $('lib').onchange = async () => {
     ...(referencePlans.length?['원본 세대 해치 '+referencePlans.reduce((sum,plan)=>sum+plan.units,0)+'개 확인']:[]),
     ...messages
   ].join('\n');
-  const usable=unitModules.length&&(!coreAssemblyRequested||assemblies.length);
+  const usable=coreAssemblyRequested?assemblies.length:unitModules.length||referencePlans.length;
   const invalid=results.some(result=>result.status==='rejected');
-  setSetupStatus('lib',invalid?'error':usable?'ready':'review',!referencePlans.length);
+  setSetupStatus('lib',invalid?'error':usable?'ready':'review');
 };
 function settings(){let h=+$('height').value,r=+$('ratio').value,f=+$('floors').value,t=+$('target').value;if(!(h>0&&r>=0&&Number.isInteger(f)&&f>0&&f<=60&&Number.isInteger(t)&&t>0))throw Error('설정값을 확인하세요');return {h,r,f,t}}
 function referenceEnvelope(plan) {
@@ -1412,19 +1412,6 @@ function referenceEnvelope(plan) {
   }
   return {...plan, name:plan.name+' (실험)', referenceSource:plan, poly:[...chain(points),...chain(points.reverse())]};
 }
-
-$('trial').onchange=()=>{
-  if(setupSteps.get('lib').dataset.state!=='error'&&referencePlans.length){
-    const usable=coreAssemblyRequested?unitModules.some(module=>module.assembled):
-      unitModules.length||$('trial').checked;
-    setSetupStatus('lib',usable?'ready':'review',false);
-  }
-  placed=[];
-  layoutPlaza=null;
-  draw();
-  report();
-  $('runStatus').textContent='자동 배치 실행을 눌러 새 조건을 적용하세요.';
-};
 
 function renderZoneRules() {
   $('zoneControls').hidden=!siteZones.length;
@@ -1772,10 +1759,9 @@ await new Promise(resolve=>setTimeout(resolve,40));
 if(!site||!limit)throw Error(siteError);
 if(unitLoading||regulationLoading)throw Error('DXF 또는 법규자료를 읽는 중입니다.');
 const goal=$('layoutGoal').value;
-const trialTemplates=$('trial').checked?referencePlans.map(referenceEnvelope):[];
 const assemblies=unitModules.filter(item=>item.assembled);
 if(coreAssemblyRequested&&!assemblies.length)throw Error('코어에 접합 가능한 유닛을 두 개 이상 찾지 못했습니다. UNIT_JOIN 길이와 위치를 확인하세요.');
-const imported=assemblies.length?assemblies:[...unitModules,...trialTemplates];
+const imported=assemblies.length?assemblies:unitModules.length?unitModules:referencePlans.map(referenceEnvelope);
 const poolTemplates=imported.length?imported:dxfBoundaries||$('lib').files?.length?[]:mods;
 const allowed=new Set(Array.from($('allowedTypes').querySelectorAll('input:checked'),option=>option.value));
 let templates=allowed.size?poolTemplates.filter(m=>m.unitTypes?.length===m.units&&m.unitTypes.every((type,i)=>allowed.has(type)||allowed.has(m.unitVariants?.[i]))):poolTemplates;
@@ -1783,9 +1769,7 @@ if(allowed.size&&!templates.length)throw Error('지정한 평형만으로 구성
 const rawFixed=$('fixedBuildings').value;
 const fixed=rawFixed?Number(rawFixed):0;
 if(rawFixed&&(!Number.isSafeInteger(fixed)||fixed<1))throw Error('고정 동 수는 1 이상의 정수로 입력하세요.');
-if(!templates.length)throw Error(referencePlans.length ?
-  '주동에 확정 외곽이 없습니다. 위의 ‘기존 완성 주동 비교 실험’를 체크하고 다시 실행하세요.' :
-  '배치에 사용할 유닛 DXF 또는 주동 외곽이 없습니다. 업로드 상태를 확인하세요.');
+if(!templates.length)throw Error('배치에 사용할 유닛 DXF 또는 주동 외곽이 없습니다. 업로드 상태를 확인하세요.');
 const input=settings();
 const {h,t}=input;
 const tolerance=.5;
