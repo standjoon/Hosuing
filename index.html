@@ -118,7 +118,7 @@ input::file-selector-button{font:inherit}
 .region-zoom{justify-content:flex-end}
 .region-heading button,.region-zoom button{width:auto;margin:0;padding:6px 10px}
 #regionChoice polygon[data-candidate]:hover{stroke:#124f62;stroke-width:2.5}
-</style><header>공동주택 규모검토 LAB <small>v0.3.49 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.50 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -3400,7 +3400,6 @@ async function createModelViewer(host) {
     if(context&&(context.terrain||context.polygons.length||context.roads.length)){
       frameSize=Math.max(frameSize,urbanRadius*2);
       const [originX,originY]=context.center;
-      const heightAt=(x,y)=>context.terrain?.at(x,y)??-.04;
       const vertex=([x,y],height)=>{const [a,b]=modelPoint([x,y]);return [a,height,-b];};
       const parcelEdges=edges(parcel);
       const occupied=point=>point[0]>=x0&&point[0]<=x1&&point[1]>=y0&&point[1]<=y1&&inside(point,parcel);
@@ -3413,36 +3412,58 @@ async function createModelViewer(host) {
         mesh.receiveShadow=true;
         group.add(mesh);
       }
-      const size=context.terrain?.size??urbanGrid,spacing=context.terrain?.spacing??2*urbanRadius/(size-1);
-      const terrainVertices=[];
-      for(let j=0;j<size-1;j++)for(let i=0;i<size-1;i++){
-        const x=originX+(i*spacing-urbanRadius)*1000,y=originY+(j*spacing-urbanRadius)*1000,d=spacing*1000;
-        if(Math.hypot(x+d/2-originX,y+d/2-originY)>urbanRadius*1000)continue;
-        const cell=rect(x,y,d,d);
-        for(const ids of [[0,1,2],[0,2,3]]){
-          const triangle=ids.map(k=>cell[k]);
-          if(x<=x1&&x+d>=x0&&y<=y1&&y+d>=y0&&
-             (triangle.some(occupied)||parcel.some(p=>inside(p,triangle))||edges(triangle).some(([a,b])=>
-               parcelEdges.some(([c,d])=>proper(a,b,c,d)))))continue;
-          for(const p of triangle)terrainVertices.push(...vertex(p,heightAt(...p)));
+      // Keep one continuous surface. Grid cells that touch the CAD parcel share
+      // its flat level; a short transition reconnects those cells to the DEM.
+      const size=41,spacing=urbanRadius*2000/(size-1);
+      const west=originX-urbanRadius*1000,south=originY-urbanRadius*1000;
+      const terrainVertices=[],terrainIndices=[],levels=[];
+      for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+        const x=west+i*spacing,y=south+j*spacing;
+        let height=context.terrain?.at(x,y)??-.08;
+        if(x>=x0-3*spacing&&x<=x1+3*spacing&&y>=y0-3*spacing&&y<=y1+3*spacing){
+          const gap=occupied([x,y])?0:parcelEdges.reduce((min,[a,b])=>Math.min(min,pd([x,y],a,b)),Infinity);
+          const blend=THREE.MathUtils.smoothstep(gap,Math.SQRT2*spacing,3*spacing);
+          height=THREE.MathUtils.lerp(-.08,height,blend);
+        }
+        levels.push(height);
+        terrainVertices.push(...vertex([x,y],height));
+        if(i>0&&j>0){
+          const d=j*size+i,a=d-size-1,b=d-size,c=d-1;
+          terrainIndices.push(a,b,d,a,d,c);
         }
       }
-      meshFromTriangles(terrainVertices,'#cbd3c4');
+      const groundGeometry=new THREE.BufferGeometry();
+      groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(terrainVertices,3));
+      groundGeometry.setIndex(terrainIndices);
+      groundGeometry.computeVertexNormals();
+      const ground=new THREE.Mesh(groundGeometry,new THREE.MeshStandardMaterial({color:'#cbd3c4',roughness:1}));
+      ground.receiveShadow=true;
+      group.add(ground);
 
-      const drape=([x,y])=>vertex([x,y],heightAt(x,y)+.35);
-      const roadVertices=[];
-      for(const road of context.roads)for(let i=1;i<road.length;i++){
-        const a=road[i-1],b=road[i];
-        const count=Math.min(500,Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/12000)));
+      // Interpolate on the very same triangles drawn by the renderer.
+      function heightAt(x,y){
+        const max=size-1;
+        const u=THREE.MathUtils.clamp((x-west)/spacing,0,max);
+        const v=THREE.MathUtils.clamp((y-south)/spacing,0,max);
+        const i=Math.min(max-1,Math.floor(u)),j=Math.min(max-1,Math.floor(v));
+        const dx=u-i,dy=v-j,a=j*size+i;
+        return dx>=dy?levels[a]*(1-dx)+levels[a+1]*(dx-dy)+levels[a+size+1]*dy:
+          levels[a]*(1-dy)+levels[a+size]*(dy-dx)+levels[a+size+1]*dx;
+      }
+
+      const drape=([x,y])=>vertex([x,y],heightAt(x,y)+.28);
+      function drapeSegment(vertices,a,b,excludeParcel=false){
+        const count=Math.min(1000,Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2500)));
         let previous=a;
         for(let n=1;n<=count;n++){
           const t=n/count,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-          if(![previous,p].some(v=>occupied(v)||Math.hypot(v[0]-originX,v[1]-originY)>urbanRadius*1000)){
-            roadVertices.push(...drape(previous),...drape(p));
-          }
+          if(![previous,p].some(v=>Math.hypot(v[0]-originX,v[1]-originY)>urbanRadius*1000||
+            (excludeParcel&&occupied(v))))vertices.push(...drape(previous),...drape(p));
           previous=p;
         }
       }
+      const roadVertices=[];
+      for(const road of context.roads)for(let i=1;i<road.length;i++)drapeSegment(roadVertices,road[i-1],road[i],true);
       const lineGeometry=(flat)=>new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(flat,3));
       if(roadVertices.length)group.add(new THREE.LineSegments(lineGeometry(roadVertices),new THREE.LineBasicMaterial({color:'#676e75'})));
 
@@ -3453,7 +3474,7 @@ async function createModelViewer(host) {
           const base=Math.min(...polygon.map(p=>heightAt(...p)));
           volume(polygon,base,base+height.meters,height.estimated?'#a8a9ad':'#8e9fac',holes);
         }else if(building){
-          for(const [a,b] of edges(polygon))unknownOutlines.push(...drape(a),...drape(b));
+          for(const ring of [polygon,...holes])for(const [a,b] of edges(ring))drapeSegment(unknownOutlines,a,b);
         }else{
           const asVectors=points=>points.map(p=>new THREE.Vector2(...modelPoint(p)));
           const vertices=[polygon,...holes].flat();
