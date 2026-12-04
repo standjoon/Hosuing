@@ -4,11 +4,6 @@
 
 main{grid-template-columns:300px minmax(0,1fr)}
 aside{padding:16px;background:#f5f7f9}
-.settings-group{padding:14px;margin:0 0 12px;background:#fff;border:1px solid #dbe2e8;border-radius:8px}
-.settings-group h2{font-size:15px;margin:0 0 8px;color:#182735}
-.settings-group input[type=file]{min-width:0}
-.settings-group p:empty{display:none}
-.settings-group summary{margin-top:10px;cursor:pointer;color:#205b73}
 .plan-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(195px,235px);align-items:end;gap:12px;padding:12px;margin-top:14px;border:1px solid #d4dce3;background:#fff;border-radius:8px}
 .plan-panel canvas{display:block;min-width:0;margin:0;border:0}
 #runStatus,#boundaryStatus,#regulationStatus,#unitStatus{overflow-wrap:anywhere}
@@ -125,9 +120,8 @@ body{background:var(--workspace);color:var(--ink)}
 header{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);padding:15px 24px}
 header small{color:var(--muted)}
 aside{background:#f8faf9;border-color:var(--line)}
-.settings-group,.plan-panel,.summary-panel,.model-panel{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.settings-group{padding:16px}
-.settings-group h2,.model-heading h2{color:var(--ink)}
+.plan-panel,.summary-panel,.model-panel{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.model-heading h2{color:var(--ink)}
 .results-pane{padding:18px}
 label,small,.model-hint,#modelMessage,#outdoorNote{color:var(--muted)}
 input,select,button{border-color:#dce4de;border-radius:6px;color:var(--ink)}
@@ -156,8 +150,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:760px){header{padding:13px 16px}.results-pane{padding:12px}}
 /* Layout settings open alongside the project controls. */
 .field-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.settings-group .settings-title{display:flex;align-items:center;gap:8px}
-.settings-title .field-icon{color:#3f6850}
 #layoutSettingsToggle{display:flex;align-items:center;gap:9px;margin:0;padding:8px 9px;text-align:left;background:#fff;border:2px solid var(--action);color:var(--action);font:inherit;font-weight:600;transition:background-color 180ms ease}
 #layoutSettingsToggle span{flex:1}
 #layoutSettingsToggle:not(:disabled):hover,#layoutSettingsToggle[aria-expanded=true]{background:var(--selected)}
@@ -194,16 +186,67 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #layoutSettingsToggle,#layoutSettingsToggle .field-icon:last-child,.layout-item-disc{transition:none}
   .layout-field{animation:none}
 }
-</style><header>공동주택 규모검토 LAB <small>v0.3.59 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg>사업 지침서</h2>
-<label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
+
+main>aside{background:#fff}
+.setup-body p:empty,.design-control p:empty{display:none}
+.design-control h3{margin:0 0 8px}
+.sidebar-heading{margin:0 0 9px;color:#54645b;font:11px NanumSquareExtraBold,system-ui,sans-serif;letter-spacing:.065em}
+.sidebar-heading span{letter-spacing:0;margin-left:5px}
+.setup-step{position:relative;padding-left:29px}
+.setup-step:not(:last-child)::before{content:"";position:absolute;left:10px;top:27px;bottom:-27px;width:1px;background:#d8e1db;transition:background-color 200ms}
+.setup-step[data-state=ready]::before{background:var(--action)}
+.setup-module{border-radius:8px;transition:background-color 200ms}
+.setup-module:has(.setup-toggle[aria-expanded=true]){background:#edf3ef}
+.setup-module h3{margin:0}
+.setup-toggle{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) 13px;align-items:center;gap:8px;text-align:left;width:100%;margin:0;padding:7px 6px;border:0;border-radius:8px;background:transparent}
+.setup-number{position:absolute;left:-29px;top:50%;translate:0 -50%;width:22px;padding:3px 0;text-align:center;background:#fff;color:#6a786f;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.setup-toggle[aria-expanded=true] .setup-number,.setup-step[data-state=ready] .setup-number{color:var(--action)}
+.setup-disc{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e7efe9;color:var(--action);transition:background-color 200ms,color 200ms}
+.setup-disc .field-icon{width:20px;height:20px}
+.setup-check,.setup-step[data-state=ready] .setup-disc>.field-icon:not(.setup-check){display:none}
+.setup-step[data-state=ready] .setup-check{display:block}
+.setup-toggle[aria-expanded=true] .setup-disc,.setup-step[data-state=ready] .setup-disc{background:var(--action);color:#fff}
+.setup-step[data-state=loading] .setup-disc::after{content:"";position:absolute;inset:-3px;border:1px solid transparent;border-top-color:var(--action);border-right-color:var(--action);border-radius:50%;animation:setup-spin 800ms linear infinite}
+@keyframes setup-spin{to{transform:rotate(360deg)}}
+.setup-label,.setup-state{display:block;min-width:0}
+.setup-label{font:14px NanumSquareExtraBold,system-ui,sans-serif}
+.setup-state{margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11px NanumSquareBold,system-ui,sans-serif;color:#54645b}
+.setup-step[data-state=error] .setup-state,.setup-drop-error{color:#9e342a}
+.setup-arrow{transition:transform 200ms}
+.setup-toggle[aria-expanded=true] .setup-arrow{transform:rotate(90deg)}
+.setup-content{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 220ms cubic-bezier(.16,1,.3,1),opacity 200ms cubic-bezier(.16,1,.3,1);overflow:hidden;overflow:clip}
+.setup-module:has(.setup-toggle[aria-expanded=true]) .setup-content{grid-template-rows:1fr;opacity:1}
+.setup-content>div{min-height:0;min-width:0}
+.setup-body{padding:2px 8px 9px;overflow-wrap:anywhere}
+.setup-body p{margin:6px 0}
+.setup-body details{margin-top:5px}
+.setup-body summary{cursor:pointer;color:var(--action-hover)}
+.setup-upload{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:4px 7px;padding:8px;border:1px solid #d0ddd4;border-radius:6px;background:#fff;color:var(--action);cursor:pointer}
+.setup-upload:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.setup-upload.is-dragging{background:#e7f4eb;border-color:var(--action)}
+.setup-upload .field-icon{width:17px;height:17px}
+.setup-file-name{grid-column:2;color:#54645b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setup-upload input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.design-control{margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
+@media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after{animation:none}}
+</style><header>공동주택 규모검토 LAB <small>v0.3.60 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+<section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
+<h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
+<div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
 <p id="projectLocationStatus" role="status"></p>
-<div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
-</section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v17 M7 21h10 M4 7h16 M6 7l-3 6h6z M18 7l-3 6h6z"/></svg>법규자료</h2>
-<label for="regulationFiles">지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)</label>
-<input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple>
+<div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div></div></div></div>
+</div></section>
+<section class="setup-step" data-source="regulationFiles" data-state="empty"><div class="setup-module">
+<h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="regulationFilesSetup"><span class="setup-number" aria-hidden="true">02</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v17 M7 21h10 M4 7h16 M6 7l-3 6h6z M18 7l-3 6h6z"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">법규자료</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
+<div id="regulationFilesSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">PDF, TXT, MD</span><input id="regulationFiles" type="file" accept=".pdf,.txt,.md" multiple aria-label="지구단위계획·시행지침·조례·결정도 (PDF, TXT, MD)"></label><p class="setup-drop-error" role="status" hidden></p>
 <p id="regulationStatus" role="status">등록된 법규자료 없음</p>
 
-<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"/></svg>대지 DXF</h2><label for="file">대지 도면 (DXF)</label><input id="file" type="file" accept=".dxf">
+<details><summary>추출한 조항과 적용 설정</summary><ol id="regulationRules"></ol></details></div></div></div>
+</div></section>
+<section class="setup-step" data-source="file" data-state="empty"><div class="setup-module">
+<h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="fileSetup"><span class="setup-number" aria-hidden="true">03</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">대지 DXF</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
+<div id="fileSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">DXF</span><input id="file" type="file" accept=".dxf" aria-label="대지 도면 (DXF)"></label><p class="setup-drop-error" role="status" hidden></p>
 <p id="boundaryStatus" role="status"></p><button id="load" type="button">대지 적용</button>
 <dialog id="regionChoice" aria-labelledby="regionTitle" hidden><div class="region-heading"><h3 id="regionTitle"></h3><button id="regionClose" type="button">닫기</button></div><p id="regionHelp"></p>
 <div class="region-zoom"><button id="regionZoomOut" type="button" aria-label="축소">−</button><button id="regionZoomReset" type="button">전체 보기</button><button id="regionZoomIn" type="button" aria-label="확대">+</button></div>
@@ -211,7 +254,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <div id="regionPages" class="region-actions" hidden><button id="regionEarlier" type="button">이전 후보</button><span id="regionPage"></span><button id="regionLater" type="button">다음 후보</button></div>
 <select id="regionSelect" aria-labelledby="regionTitle"></select><button id="zonePick" type="button" hidden>특수영역 추가·해제</button><button id="passagePick" type="button" hidden>공공보행통로 지정·해제</button><p id="regionPicked"></p>
 <div class="region-actions"><button id="regionBack" type="button">이전 단계</button><button id="regionApply" type="button" class="primary">다음</button></div>
-</dialog><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></section><section class="settings-group"><h2 class="settings-title"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>단위세대</h2><label for="lib">주거 유닛·주동 DXF (여러 파일 선택)</label><input id="lib" type="file" accept=".dxf" multiple><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label class="ui-switch"><span>기존 완성 주동 비교 실험</span><input id="trial" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></section><section class="settings-group"><h2><button id="layoutSettingsToggle" type="button" aria-expanded="false" aria-controls="layoutSettingsPanel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg><span>배치 설정</span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h2>
+</dialog><div id="zoneControls" hidden><p id="zoneSummary"></p><div id="zoneRules"></div></div></div></div></div>
+</div></section>
+<section class="setup-step" data-source="lib" data-state="empty"><div class="setup-module">
+<h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="libSetup"><span class="setup-number" aria-hidden="true">04</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">단위세대</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
+<div id="libSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><span>파일 선택 또는 드롭</span><span class="setup-file-name">DXF · 여러 파일 가능</span><input id="lib" type="file" accept=".dxf" multiple aria-label="주거 유닛·주동 DXF (여러 파일 선택)"></label><p class="setup-drop-error" role="status" hidden></p><p id="unitStatus" role="status"></p><div id="trialOption" hidden><label class="ui-switch"><span>기존 완성 주동 비교 실험</span><input id="trial" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"><span class="switch-on">ON</span><span class="switch-off">OFF</span></span></label></div></div></div></div>
+</div></section></section>
+<section class="design-control" aria-labelledby="designControlTitle"><h2 id="designControlTitle" class="sidebar-heading">DESIGN CONTROL <span>배치 계획 및 실행</span></h2><h3><button id="layoutSettingsToggle" type="button" aria-expanded="false" aria-controls="layoutSettingsPanel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg><span>배치 설정</span><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <section id="layoutSettingsPanel" aria-label="배치 설정" hidden inert>
 <div class="layout-fields" role="group" aria-label="배치 설정 항목"><div class="layout-field"><label for="fixedBuildings"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V9h7v12 M14 21V3h7v18 M6 13h1 M6 17h1 M17 7h1 M17 11h1 M17 15h1"/></svg>고정 동 수 (선택)</label><input id="fixedBuildings" type="number" min="1" step="1" placeholder="자동"></div>
 <div class="layout-field"><label id="allowedTypesLabel"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M12 4v7h9 M3 14h9v6"/></svg>사용 평형 (선택)</label><div id="allowedTypes" role="group" aria-labelledby="allowedTypesLabel">
@@ -229,7 +278,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <div class="layout-field"><label for="southRange"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/></svg>정남 기준 허용 각도 (±°)</label><input id="southRange" type="number" min="0" max="85" value="60"></div><div class="layout-field"><label for="buildingAngle"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16 M4 20L18 6 M13 6h5v5"/></svg>주동 기준축 (°)</label><input id="buildingAngle" type="number" step="any" placeholder="비워두면 자동"><small>도면 오른쪽에서 반시계방향. 60° 입력 시 모든 동이 60°·150° 축을 공유합니다.</small></div><div class="layout-note"><small>전 세대 남향 필수 · 주채광면 미확인 후보 제외 · 동일 동 내부 차폐 검토</small></div><div class="layout-field"><label for="floorStep"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h6v-6h6V8h6"/></svg>동 내부 단차 허용 (층)</label><input id="floorStep" type="number" min="0" max="10" step="1" value="3"></div>
 </div>
 </section>
-<button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></section></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
+<button class="primary" id="run">자동 배치 실행</button><button id="retryLayout" type="button" disabled>다른 ALT 찾기</button><p id="runStatus" role="status" aria-live="polite"></p></section><div class="sidebar-tools" role="group" aria-label="프로젝트 도구"><button id="demo">가상 예제 초기화</button><button id="export">결과 DXF 저장</button></div></aside><section class="results-pane" aria-label="배치 결과"><p id="daylightStatus" role="status"></p><div id="planTooltip" aria-label="배치 요소 정보" hidden></div><div class="plan-panel">
 <div class="plan-map"><canvas id="canvas" aria-label="주동 배치도"></canvas><div id="plazaGhost" aria-hidden="true" hidden></div></div>
 <div class="summary-panel">
 <table class="summary-table" aria-describedby="outdoorNote">
@@ -741,6 +790,7 @@ function applySiteReview(review){
   $('boundaryStatus').textContent='대지 적용 완료'+(assumedMillimeters?' · mm 가정':'');
   closeSiteReview();
   $('load').textContent='경계 다시 선택';
+  setSetupStatus('file','ready',!siteZones.length);
   draw();
   report();
 }
@@ -943,7 +993,8 @@ async function loadSiteReview(){
   closeSiteReview();
   $('load').textContent='대지 적용';
   $('boundaryStatus').textContent='';
-  if(!file){invalidateSite('DXF 파일을 선택하세요.');return;}
+  if(!file){setSetupStatus('file','empty');invalidateSite('DXF 파일을 선택하세요.');return;}
+  setSetupStatus('file','loading');
   try{
     invalidateSite('대지 DXF를 읽는 중입니다.');
     const data=await file.arrayBuffer();
@@ -976,9 +1027,10 @@ async function loadSiteReview(){
       }
       siteStep(review,1);
     }else siteStep(review,0);
+    setSetupStatus('file','review');
     $('runStatus').textContent=typed.length?'대지 DXF의 영역을 선택하고 확정하세요.':'닫힌 이점쇄선을 찾지 못했습니다. 대지경계를 직접 선택하세요.';
   }catch(error){
-    if(request===siteLoad){$('boundaryStatus').textContent=error.message;invalidateSite(error.message);}
+    if(request===siteLoad){setSetupStatus('file','error');$('boundaryStatus').textContent=error.message;invalidateSite(error.message);}
   }
 }
 const JOIN_TOLERANCE_MM = 0.00001;
@@ -1301,6 +1353,7 @@ $('lib').onchange = async () => {
   draw();
   report();
   $('unitStatus').textContent = unitLoading ? '유닛 DXF를 읽는 중입니다.' : '';
+  setSetupStatus('lib',files.length?'loading':'empty');
   if (!files.length) return;
 
   const results = await Promise.allSettled(files.map(readUnit));
@@ -1335,6 +1388,9 @@ $('lib').onchange = async () => {
     ...(referencePlans.length?['원본 세대 해치 '+referencePlans.reduce((sum,plan)=>sum+plan.units,0)+'개 확인']:[]),
     ...messages
   ].join('\n');
+  const usable=unitModules.length&&(!coreAssemblyRequested||assemblies.length);
+  const invalid=results.some(result=>result.status==='rejected');
+  setSetupStatus('lib',invalid?'error':usable?'ready':'review',!referencePlans.length);
 };
 function settings(){let h=+$('height').value,r=+$('ratio').value,f=+$('floors').value,t=+$('target').value;if(!(h>0&&r>=0&&Number.isInteger(f)&&f>0&&f<=60&&Number.isInteger(t)&&t>0))throw Error('설정값을 확인하세요');return {h,r,f,t}}
 function referenceEnvelope(plan) {
@@ -1459,7 +1515,7 @@ async function readRegulationFile(file) {
   const name=file.name, results=[];
   if(/\.pdf$/i.test(name)){
     const {chars,pages}=await readPdfPages(file,(text,i)=>results.push(...extractRegulationCandidates(text,name,'PDF '+i+'쪽')));
-    return {results,note:chars?name+' · '+pages+'쪽 읽음':name+' · 추출 가능한 텍스트 없음. OCR 텍스트 파일 필요'};
+    return {results,readable:Boolean(chars),note:chars?name+' · '+pages+'쪽 읽음':name+' · 추출 가능한 텍스트 없음. OCR 텍스트 파일 필요'};
   }
   if(!/\.(txt|md)$/i.test(name))throw Error('PDF, TXT, MD 파일을 사용하세요.');
   const bytes=await file.arrayBuffer();
@@ -1470,7 +1526,7 @@ async function readRegulationFile(file) {
   for(let i=0;i<lines.length;i+=30){
     results.push(...extractRegulationCandidates(lines.slice(i,i+30).join('\n'),name,(i+1)+'~'+Math.min(i+30,lines.length)+'행'));
   }
-  return {results,note:name+' · '+lines.length+'행 읽음'};
+  return {results,readable:Boolean(text.trim()),note:name+' · '+lines.length+'행 읽음'};
 }
 
 function renderRegulationCandidates(){
@@ -1521,6 +1577,7 @@ $('regulationFiles').onchange=async()=>{
   renderRegulationCandidates();
   clearLayoutGoalResult();
   $('regulationStatus').textContent=files.length?'법규자료에서 조항 후보를 찾는 중입니다.':'등록된 법규자료 없음';
+  setSetupStatus('regulationFiles',files.length?'loading':'empty');
   const results=await Promise.allSettled(files.map(readRegulationFile));
   if(token!==regulationLoad)return;
   regulationLoading=false;
@@ -1530,6 +1587,8 @@ $('regulationFiles').onchange=async()=>{
     ...(files.length?['조항 후보 '+regulationCandidates.length+'개']:[])
   ].join('\n')||'등록된 법규자료 없음';
   renderRegulationCandidates();
+  const invalid=results.some(result=>result.status==='rejected'||!result.value.readable);
+  setSetupStatus('regulationFiles',!files.length?'empty':invalid?'error':regulationCandidates.length?'ready':'review');
 };
 
 function confirmedRegulations(height,floors,ratio,directional){
@@ -2581,7 +2640,7 @@ function report(){
   }
 refreshModel();
 }
-for(let id of ['height','ratio','floors','floorStep','target','fixedBuildings','allowedTypes','southRange','buildingAngle'])$(id).oninput=()=>{placed=[];layoutPlaza=null;draw();report();$('runStatus').textContent='조건이 바뀌었습니다. 자동 배치를 다시 실행하세요.'};$('demo').onclick=demo;window.onresize=draw;function completeExportDxf(lines){
+for(let id of ['height','ratio','floors','floorStep','target','fixedBuildings','allowedTypes','southRange','buildingAngle'])$(id).oninput=()=>{placed=[];layoutPlaza=null;draw();report();$('runStatus').textContent='조건이 바뀌었습니다. 자동 배치를 다시 실행하세요.'};$('demo').onclick=()=>{demo();setSetupStatus('file','empty');setSetupStatus('lib','empty');};window.onresize=draw;function completeExportDxf(lines){
 const parts=[["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1021", "9", "$ACADMAINTVER", "70", "25", "9", "$DWGCODEPAGE", "3", "ANSI_1252", "9", "$LASTSAVEDBY", "1", "ezdxf", "9", "$INSBASE", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$EXTMIN", "10", "1e+20", "20", "1e+20", "30", "1e+20", "9", "$EXTMAX", "10", "-1e+20", "20", "-1e+20", "30", "-1e+20", "9", "$LIMMIN", "10", "0.0", "20", "0.0", "9", "$LIMMAX", "10", "420.0", "20", "297.0", "9", "$ORTHOMODE", "70", "0", "9", "$REGENMODE", "70", "1", "9", "$FILLMODE", "70", "1", "9", "$QTEXTMODE", "70", "0", "9", "$MIRRTEXT", "70", "1", "9", "$LTSCALE", "40", "1.0", "9", "$ATTMODE", "70", "1", "9", "$TEXTSIZE", "40", "2.5", "9", "$TRACEWID", "40", "1.0", "9", "$TEXTSTYLE", "7", "Standard", "9", "$CLAYER", "8", "0", "9", "$CELTYPE", "6", "ByLayer", "9", "$CECOLOR", "62", "256", "9", "$CELTSCALE", "40", "1.0", "9", "$DISPSILH", "70", "0", "9", "$DIMSCALE", "40", "1.0", "9", "$DIMASZ", "40", "2.5", "9", "$DIMEXO", "40", "0.625", "9", "$DIMDLI", "40", "3.75", "9", "$DIMRND", "40", "0.0", "9", "$DIMDLE", "40", "0.0", "9", "$DIMEXE", "40", "1.25", "9", "$DIMTP", "40", "0.0", "9", "$DIMTM", "40", "0.0", "9", "$DIMTXT", "40", "2.5", "9", "$DIMCEN", "40", "2.5", "9", "$DIMTSZ", "40", "0.0", "9", "$DIMTOL", "70", "0", "9", "$DIMLIM", "70", "0", "9", "$DIMTIH", "70", "0", "9", "$DIMTOH", "70", "0", "9", "$DIMSE1", "70", "0", "9", "$DIMSE2", "70", "0", "9", "$DIMTAD", "70", "1", "9", "$DIMZIN", "70", "8", "9", "$DIMBLK", "1", "", "9", "$DIMASO", "70", "1", "9", "$DIMSHO", "70", "1", "9", "$DIMPOST", "1", "", "9", "$DIMAPOST", "1", "", "9", "$DIMALT", "70", "0", "9", "$DIMALTD", "70", "3", "9", "$DIMALTF", "40", "0.03937007874", "9", "$DIMLFAC", "40", "1.0", "9", "$DIMTOFL", "70", "1", "9", "$DIMTVP", "40", "0.0", "9", "$DIMTIX", "70", "0", "9", "$DIMSOXD", "70", "0", "9", "$DIMSAH", "70", "0", "9", "$DIMBLK1", "1", "", "9", "$DIMBLK2", "1", "", "9", "$DIMSTYLE", "2", "ISO-25", "9", "$DIMCLRD", "70", "0", "9", "$DIMCLRE", "70", "0", "9", "$DIMCLRT", "70", "0", "9", "$DIMTFAC", "40", "1.0", "9", "$DIMGAP", "40", "0.625", "9", "$DIMJUST", "70", "0", "9", "$DIMSD1", "70", "0", "9", "$DIMSD2", "70", "0", "9", "$DIMTOLJ", "70", "0", "9", "$DIMTZIN", "70", "8", "9", "$DIMALTZ", "70", "0", "9", "$DIMALTTZ", "70", "0", "9", "$DIMUPT", "70", "0", "9", "$DIMDEC", "70", "2", "9", "$DIMTDEC", "70", "2", "9", "$DIMALTU", "70", "2", "9", "$DIMALTTD", "70", "3", "9", "$DIMTXSTY", "7", "Standard", "9", "$DIMAUNIT", "70", "0", "9", "$DIMADEC", "70", "0", "9", "$DIMALTRND", "40", "0.0", "9", "$DIMAZIN", "70", "0", "9", "$DIMDSEP", "70", "44", "9", "$DIMATFIT", "70", "3", "9", "$DIMFRAC", "70", "0", "9", "$DIMLDRBLK", "1", "", "9", "$DIMLUNIT", "70", "2", "9", "$DIMLWD", "70", "-2", "9", "$DIMLWE", "70", "-2", "9", "$DIMTMOVE", "70", "0", "9", "$DIMFXL", "40", "1.0", "9", "$DIMFXLON", "70", "0", "9", "$DIMJOGANG", "40", "0.785398163397", "9", "$DIMTFILL", "70", "0", "9", "$DIMTFILLCLR", "70", "0", "9", "$DIMARCSYM", "70", "0", "9", "$DIMLTYPE", "6", "", "9", "$DIMLTEX1", "6", "", "9", "$DIMLTEX2", "6", "", "9", "$LUNITS", "70", "2", "9", "$LUPREC", "70", "4", "9", "$SKETCHINC", "40", "1.0", "9", "$FILLETRAD", "40", "10.0", "9", "$AUNITS", "70", "0", "9", "$AUPREC", "70", "2", "9", "$MENU", "1", ".", "9", "$ELEVATION", "40", "0.0", "9", "$PELEVATION", "40", "0.0", "9", "$THICKNESS", "40", "0.0", "9", "$LIMCHECK", "70", "0", "9", "$CHAMFERA", "40", "0.0", "9", "$CHAMFERB", "40", "0.0", "9", "$CHAMFERC", "40", "0.0", "9", "$CHAMFERD", "40", "0.0", "9", "$SKPOLY", "70", "0", "9", "$TDCREATE", "40", "2461377.3198263887", "9", "$TDUCREATE", "40", "2458532.153996898", "9", "$TDUPDATE", "40", "2461377.3198263887", "9", "$TDUUPDATE", "40", "2458532.1544311", "9", "$TDINDWG", "40", "0.0", "9", "$TDUSRTIMER", "40", "0.0", "9", "$USRTIMER", "70", "1", "9", "$ANGBASE", "50", "0.0", "9", "$ANGDIR", "70", "0", "9", "$PDMODE", "70", "0", "9", "$PDSIZE", "40", "0.0", "9", "$PLINEWID", "40", "0.0", "9", "$SPLFRAME", "70", "0", "9", "$SPLINETYPE", "70", "6", "9", "$SPLINESEGS", "70", "8", "9", "$HANDSEED", "5", "FFFFFF", "9", "$SURFTAB1", "70", "6", "9", "$SURFTAB2", "70", "6", "9", "$SURFTYPE", "70", "6", "9", "$SURFU", "70", "6", "9", "$SURFV", "70", "6", "9", "$UCSBASE", "2", "", "9", "$UCSNAME", "2", "", "9", "$UCSORG", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSXDIR", "10", "1.0", "20", "0.0", "30", "0.0", "9", "$UCSYDIR", "10", "0.0", "20", "1.0", "30", "0.0", "9", "$UCSORTHOREF", "2", "", "9", "$UCSORTHOVIEW", "70", "0", "9", "$UCSORGTOP", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGBOTTOM", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGLEFT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGRIGHT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGFRONT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$UCSORGBACK", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSBASE", "2", "", "9", "$PUCSNAME", "2", "", "9", "$PUCSORG", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSXDIR", "10", "1.0", "20", "0.0", "30", "0.0", "9", "$PUCSYDIR", "10", "0.0", "20", "1.0", "30", "0.0", "9", "$PUCSORTHOREF", "2", "", "9", "$PUCSORTHOVIEW", "70", "0", "9", "$PUCSORGTOP", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGBOTTOM", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGLEFT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGRIGHT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGFRONT", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PUCSORGBACK", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$USERI1", "70", "0", "9", "$USERI2", "70", "0", "9", "$USERI3", "70", "0", "9", "$USERI4", "70", "0", "9", "$USERI5", "70", "0", "9", "$USERR1", "40", "0.0", "9", "$USERR2", "40", "0.0", "9", "$USERR3", "40", "0.0", "9", "$USERR4", "40", "0.0", "9", "$USERR5", "40", "0.0", "9", "$WORLDVIEW", "70", "1", "9", "$SHADEDGE", "70", "3", "9", "$SHADEDIF", "70", "70", "9", "$TILEMODE", "70", "1", "9", "$MAXACTVP", "70", "64", "9", "$PINSBASE", "10", "0.0", "20", "0.0", "30", "0.0", "9", "$PLIMCHECK", "70", "0", "9", "$PEXTMIN", "10", "1e+20", "20", "1e+20", "30", "1e+20", "9", "$PEXTMAX", "10", "-1e+20", "20", "-1e+20", "30", "-1e+20", "9", "$PLIMMIN", "10", "0.0", "20", "0.0", "9", "$PLIMMAX", "10", "420.0", "20", "297.0", "9", "$UNITMODE", "70", "0", "9", "$VISRETAIN", "70", "1", "9", "$PLINEGEN", "70", "0", "9", "$PSLTSCALE", "70", "1", "9", "$TREEDEPTH", "70", "3020", "9", "$CMLSTYLE", "2", "Standard", "9", "$CMLJUST", "70", "0", "9", "$CMLSCALE", "40", "20.0", "9", "$PROXYGRAPHICS", "70", "1", "9", "$MEASUREMENT", "70", "1", "9", "$CELWEIGHT", "370", "-1", "9", "$ENDCAPS", "280", "0", "9", "$JOINSTYLE", "280", "0", "9", "$LWDISPLAY", "290", "0", "9", "$INSUNITS", "70", "4", "9", "$HYPERLINKBASE", "1", "", "9", "$STYLESHEET", "1", "", "9", "$XEDIT", "290", "1", "9", "$CEPSNTYPE", "380", "0", "9", "$PSTYLEMODE", "290", "1", "9", "$FINGERPRINTGUID", "2", "{596AC602-2491-49B8-B66C-0981F2C53CD8}", "9", "$VERSIONGUID", "2", "{B9FA7D7F-67CB-446D-B782-E9721A9E5CAE}", "9", "$EXTNAMES", "290", "1", "9", "$PSVPSCALE", "40", "0.0", "9", "$OLESTARTUP", "290", "0", "9", "$SORTENTS", "280", "127", "9", "$INDEXCTL", "280", "0", "9", "$HIDETEXT", "280", "1", "9", "$XCLIPFRAME", "290", "1", "9", "$HALOGAP", "280", "0", "9", "$OBSCOLOR", "70", "257", "9", "$OBSLTYPE", "280", "0", "9", "$INTERSECTIONDISPLAY", "280", "0", "9", "$INTERSECTIONCOLOR", "70", "257", "9", "$DIMASSOC", "280", "2", "9", "$PROJECTNAME", "1", "", "9", "$CAMERADISPLAY", "290", "0", "9", "$LENSLENGTH", "40", "50.0", "9", "$CAMERAHEIGHT", "40", "0.0", "9", "$STEPSPERSEC", "40", "24.0", "9", "$STEPSIZE", "40", "100.0", "9", "$3DDWFPREC", "40", "2.0", "9", "$PSOLWIDTH", "40", "0.005", "9", "$PSOLHEIGHT", "40", "0.08", "9", "$LOFTANG1", "40", "1.570796326795", "9", "$LOFTANG2", "40", "1.570796326795", "9", "$LOFTMAG1", "40", "0.0", "9", "$LOFTMAG2", "40", "0.0", "9", "$LOFTPARAM", "70", "7", "9", "$LOFTNORMALS", "280", "1", "9", "$LATITUDE", "40", "37.795", "9", "$LONGITUDE", "40", "-122.394", "9", "$NORTHDIRECTION", "40", "0.0", "9", "$TIMEZONE", "70", "-8000", "9", "$LIGHTGLYPHDISPLAY", "280", "1", "9", "$TILEMODELIGHTSYNCH", "280", "1", "9", "$CMATERIAL", "347", "20", "9", "$SOLIDHIST", "280", "0", "9", "$SHOWHIST", "280", "1", "9", "$DWFFRAME", "280", "2", "9", "$DGNFRAME", "280", "2", "9", "$REALWORLDSCALE", "290", "1", "9", "$INTERFERECOLOR", "62", "256", "9", "$CSHADOW", "280", "0", "9", "$SHADOWPLANELOCATION", "40", "0.0", "0", "ENDSEC", "0", "SECTION", "2", "CLASSES", "0", "CLASS", "1", "ACDBDICTIONARYWDFLT", "2", "AcDbDictionaryWithDefault", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "SUN", "2", "AcDbSun", "3", "SCENEOE", "90", "1153", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "VISUALSTYLE", "2", "AcDbVisualStyle", "3", "ObjectDBX Classes", "90", "4095", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "MATERIAL", "2", "AcDbMaterial", "3", "ObjectDBX Classes", "90", "1153", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "SCALE", "2", "AcDbScale", "3", "ObjectDBX Classes", "90", "1153", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "TABLESTYLE", "2", "AcDbTableStyle", "3", "ObjectDBX Classes", "90", "4095", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "MLEADERSTYLE", "2", "AcDbMLeaderStyle", "3", "ACDB_MLEADERSTYLE_CLASS", "90", "4095", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "DICTIONARYVAR", "2", "AcDbDictionaryVar", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "CELLSTYLEMAP", "2", "AcDbCellStyleMap", "3", "ObjectDBX Classes", "90", "1152", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "MENTALRAYRENDERSETTINGS", "2", "AcDbMentalRayRenderSettings", "3", "SCENEOE", "90", "1024", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "ACDBDETAILVIEWSTYLE", "2", "AcDbDetailViewStyle", "3", "ObjectDBX Classes", "90", "1025", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "ACDBSECTIONVIEWSTYLE", "2", "AcDbSectionViewStyle", "3", "ObjectDBX Classes", "90", "1025", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "RASTERVARIABLES", "2", "AcDbRasterVariables", "3", "ISM", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "LAYOUT", "2", "AcDbLayout", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "CLASS", "1", "ACDBPLACEHOLDER", "2", "AcDbPlaceHolder", "3", "ObjectDBX Classes", "90", "0", "91", "0", "280", "0", "281", "0", "0", "ENDSEC", "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "VPORT", "5", "8", "330", "0", "100", "AcDbSymbolTable", "70", "1", "0", "VPORT", "5", "23", "330", "8", "100", "AcDbSymbolTableRecord", "100", "AcDbViewportTableRecord", "2", "*Active", "70", "0", "10", "0.0", "20", "0.0", "11", "1.0", "21", "1.0", "12", "0.0", "22", "0.0", "13", "0.0", "23", "0.0", "14", "0.5", "24", "0.5", "15", "0.5", "25", "0.5", "16", "0.0", "26", "0.0", "36", "1.0", "17", "0.0", "27", "0.0", "37", "0.0", "40", "1000.0", "41", "1.34", "42", "50.0", "43", "0.0", "44", "0.0", "50", "0.0", "51", "0.0", "71", "0", "72", "1000", "73", "1", "74", "3", "75", "0", "76", "0", "77", "0", "78", "0", "281", "0", "65", "0", "146", "0.0", "0", "ENDTAB", "0", "TABLE", "2", "LTYPE", "5", "2", "330", "0", "100", "AcDbSymbolTable", "70", "3", "0", "LTYPE", "5", "24", "330", "2", "100", "AcDbSymbolTableRecord", "100", "AcDbLinetypeTableRecord", "2", "ByBlock", "70", "0", "3", "", "72", "65", "73", "0", "40", "0.0", "0", "LTYPE", "5", "25", "330", "2", "100", "AcDbSymbolTableRecord", "100", "AcDbLinetypeTableRecord", "2", "ByLayer", "70", "0", "3", "", "72", "65", "73", "0", "40", "0.0", "0", "LTYPE", "5", "26", "330", "2", "100", "AcDbSymbolTableRecord", "100", "AcDbLinetypeTableRecord", "2", "Continuous", "70", "0", "3", "", "72", "65", "73", "0", "40", "0.0", "0", "ENDTAB", "0", "TABLE", "2", "LAYER", "5", "1", "330", "0", "100", "AcDbSymbolTable", "70", "3", "0", "LAYER", "5", "27", "330", "1", "100", "AcDbSymbolTableRecord", "100", "AcDbLayerTableRecord", "2", "0", "70", "0", "62", "7", "6", "Continuous", "370", "-3", "390", "13", "347", "21", "0", "LAYER", "5", "28", "330", "1", "100", "AcDbSymbolTableRecord", "100", "AcDbLayerTableRecord", "2", "Defpoints", "70", "0", "62", "7", "6", "Continuous", "290", "0", "370", "-3", "390", "13", "347", "21"], ["0", "ENDTAB", "0", "TABLE", "2", "STYLE", "5", "5", "330", "0", "100", "AcDbSymbolTable", "70", "1", "0", "STYLE", "5", "29", "330", "5", "100", "AcDbSymbolTableRecord", "100", "AcDbTextStyleTableRecord", "2", "Standard", "70", "0", "40", "0.0", "41", "1.0", "50", "0.0", "71", "0", "42", "2.5", "3", "txt", "4", "", "0", "ENDTAB", "0", "TABLE", "2", "VIEW", "5", "7", "330", "0", "100", "AcDbSymbolTable", "70", "0", "0", "ENDTAB", "0", "TABLE", "2", "UCS", "5", "6", "330", "0", "100", "AcDbSymbolTable", "70", "0", "0", "ENDTAB", "0", "TABLE", "2", "APPID", "5", "3", "330", "0", "100", "AcDbSymbolTable", "70", "3", "0", "APPID", "5", "2A", "330", "3", "100", "AcDbSymbolTableRecord", "100", "AcDbRegAppTableRecord", "2", "ACAD", "70", "0", "0", "APPID", "5", "31", "330", "3", "100", "AcDbSymbolTableRecord", "100", "AcDbRegAppTableRecord", "2", "HATCHBACKGROUNDCOLOR", "70", "0", "0", "APPID", "5", "32", "330", "3", "100", "AcDbSymbolTableRecord", "100", "AcDbRegAppTableRecord", "2", "EZDXF", "70", "0", "0", "ENDTAB", "0", "TABLE", "2", "DIMSTYLE", "5", "4", "330", "0", "100", "AcDbSymbolTable", "70", "1", "100", "AcDbDimStyleTable", "0", "DIMSTYLE", "105", "2B", "330", "4", "100", "AcDbSymbolTableRecord", "100", "AcDbDimStyleTableRecord", "2", "Standard", "70", "0", "40", "1.0", "41", "2.5", "42", "0.625", "43", "3.75", "44", "1.25", "45", "0.0", "46", "0.0", "47", "0.0", "48", "0.0", "49", "2.5", "140", "2.5", "141", "2.5", "142", "0.0", "143", "0.03937007874", "144", "1.0", "145", "0.0", "146", "1.0", "147", "0.625", "148", "0.0", "69", "0", "70", "0", "71", "0", "72", "0", "73", "0", "74", "0", "75", "0", "76", "0", "77", "1", "78", "8", "79", "3", "170", "0", "171", "3", "172", "1", "173", "0", "174", "0", "175", "0", "176", "0", "177", "0", "178", "0", "179", "2", "271", "2", "272", "2", "273", "2", "274", "3", "275", "0", "276", "0", "277", "2", "278", "44", "279", "0", "280", "0", "281", "0", "282", "0", "283", "0", "284", "8", "285", "0", "286", "0", "288", "0", "289", "3", "290", "0", "371", "-2", "372", "-2", "0", "ENDTAB", "0", "TABLE", "2", "BLOCK_RECORD", "5", "9", "330", "0", "100", "AcDbSymbolTable", "70", "2", "0", "BLOCK_RECORD", "5", "17", "330", "9", "100", "AcDbSymbolTableRecord", "100", "AcDbBlockTableRecord", "2", "*Model_Space", "340", "1A", "70", "0", "280", "1", "281", "0", "0", "BLOCK_RECORD", "5", "1B", "330", "9", "100", "AcDbSymbolTableRecord", "100", "AcDbBlockTableRecord", "2", "*Paper_Space", "340", "1E", "70", "0", "280", "1", "281", "0", "0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "BLOCKS", "0", "BLOCK", "5", "18", "330", "17", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockBegin", "2", "*Model_Space", "70", "0", "10", "0.0", "20", "0.0", "30", "0.0", "3", "*Model_Space", "1", "", "0", "ENDBLK", "5", "19", "330", "17", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockEnd", "0", "BLOCK", "5", "1C", "330", "1B", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockBegin", "2", "*Paper_Space", "70", "0", "10", "0.0", "20", "0.0", "30", "0.0", "3", "*Paper_Space", "1", "", "0", "ENDBLK", "5", "1D", "330", "1B", "100", "AcDbEntity", "8", "0", "100", "AcDbBlockEnd", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"], ["0", "ENDSEC", "0", "SECTION", "2", "OBJECTS", "0", "DICTIONARY", "5", "A", "330", "0", "100", "AcDbDictionary", "281", "1", "3", "ACAD_COLOR", "350", "B", "3", "ACAD_GROUP", "350", "C", "3", "ACAD_LAYOUT", "350", "D", "3", "ACAD_MATERIAL", "350", "E", "3", "ACAD_MLEADERSTYLE", "350", "F", "3", "ACAD_MLINESTYLE", "350", "10", "3", "ACAD_PLOTSETTINGS", "350", "11", "3", "ACAD_PLOTSTYLENAME", "350", "12", "3", "ACAD_SCALELIST", "350", "14", "3", "ACAD_TABLESTYLE", "350", "15", "3", "ACAD_VISUALSTYLE", "350", "16", "3", "EZDXF_META", "350", "2D", "0", "DICTIONARY", "5", "B", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "C", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "D", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Model", "350", "1A", "3", "Layout1", "350", "1E", "0", "DICTIONARY", "5", "E", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "ByBlock", "350", "1F", "3", "ByLayer", "350", "20", "3", "Global", "350", "21", "0", "DICTIONARY", "5", "F", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Standard", "350", "2C", "0", "DICTIONARY", "5", "10", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Standard", "350", "22", "0", "DICTIONARY", "5", "11", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "ACDBDICTIONARYWDFLT", "5", "12", "330", "A", "100", "AcDbDictionary", "281", "1", "3", "Normal", "350", "13", "100", "AcDbDictionaryWithDefault", "340", "13", "0", "ACDBPLACEHOLDER", "5", "13", "330", "12", "0", "DICTIONARY", "5", "14", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "15", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "DICTIONARY", "5", "16", "330", "A", "100", "AcDbDictionary", "281", "1", "0", "LAYOUT", "5", "1A", "330", "D", "100", "AcDbPlotSettings", "1", "", "4", "A3", "6", "", "40", "7.5", "41", "20.0", "42", "7.5", "43", "20.0", "44", "420.0", "45", "297.0", "46", "0.0", "47", "0.0", "48", "0.0", "49", "0.0", "140", "0.0", "141", "0.0", "142", "1.0", "143", "1.0", "70", "1024", "72", "1", "73", "0", "74", "5", "7", "", "75", "16", "76", "0", "77", "2", "78", "300", "147", "1.0", "148", "0.0", "149", "0.0", "100", "AcDbLayout", "1", "Model", "70", "1", "71", "0", "10", "0.0", "20", "0.0", "11", "420.0", "21", "297.0", "12", "0.0", "22", "0.0", "32", "0.0", "14", "1e+20", "24", "1e+20", "34", "1e+20", "15", "-1e+20", "25", "-1e+20", "35", "-1e+20", "146", "0.0", "13", "0.0", "23", "0.0", "33", "0.0", "16", "1.0", "26", "0.0", "36", "0.0", "17", "0.0", "27", "1.0", "37", "0.0", "76", "1", "330", "17", "0", "LAYOUT", "5", "1E", "330", "D", "100", "AcDbPlotSettings", "1", "", "4", "A3", "6", "", "40", "7.5", "41", "20.0", "42", "7.5", "43", "20.0", "44", "420.0", "45", "297.0", "46", "0.0", "47", "0.0", "48", "0.0", "49", "0.0", "140", "0.0", "141", "0.0", "142", "1.0", "143", "1.0", "70", "0", "72", "1", "73", "0", "74", "5", "7", "", "75", "16", "76", "0", "77", "2", "78", "300", "147", "1.0", "148", "0.0", "149", "0.0", "100", "AcDbLayout", "1", "Layout1", "70", "1", "71", "1", "10", "0.0", "20", "0.0", "11", "420.0", "21", "297.0", "12", "0.0", "22", "0.0", "32", "0.0", "14", "1e+20", "24", "1e+20", "34", "1e+20", "15", "-1e+20", "25", "-1e+20", "35", "-1e+20", "146", "0.0", "13", "0.0", "23", "0.0", "33", "0.0", "16", "1.0", "26", "0.0", "36", "0.0", "17", "0.0", "27", "1.0", "37", "0.0", "76", "1", "330", "1B", "0", "MATERIAL", "5", "1F", "102", "{ACAD_REACTORS", "330", "E", "102", "}", "330", "E", "100", "AcDbMaterial", "1", "ByBlock", "2", "", "70", "0", "40", "1.0", "71", "1", "41", "1.0", "91", "-1023410177", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "44", "0.5", "73", "0", "45", "1.0", "46", "1.0", "77", "1", "4", "", "78", "1", "79", "1", "170", "1", "48", "1.0", "171", "1", "6", "", "172", "1", "173", "1", "174", "1", "140", "1.0", "141", "1.0", "175", "1", "7", "", "176", "1", "177", "1", "178", "1", "143", "1.0", "179", "1", "8", "", "270", "1", "271", "1", "272", "1", "145", "1.0", "146", "1.0", "273", "1", "9", "", "274", "1", "275", "1", "276", "1", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "94", "63", "0", "MATERIAL", "5", "20", "102", "{ACAD_REACTORS", "330", "E", "102", "}", "330", "E", "100", "AcDbMaterial", "1", "ByLayer", "2", "", "70", "0", "40", "1.0", "71", "1", "41", "1.0", "91", "-1023410177", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "44", "0.5", "73", "0", "45", "1.0", "46", "1.0", "77", "1", "4", "", "78", "1", "79", "1", "170", "1", "48", "1.0", "171", "1", "6", "", "172", "1", "173", "1", "174", "1", "140", "1.0", "141", "1.0", "175", "1", "7", "", "176", "1", "177", "1", "178", "1", "143", "1.0", "179", "1", "8", "", "270", "1", "271", "1", "272", "1", "145", "1.0", "146", "1.0", "273", "1", "9", "", "274", "1", "275", "1", "276", "1", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "94", "63", "0", "MATERIAL", "5", "21", "102", "{ACAD_REACTORS", "330", "E", "102", "}", "330", "E", "100", "AcDbMaterial", "1", "Global", "2", "", "70", "0", "40", "1.0", "71", "1", "41", "1.0", "91", "-1023410177", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "44", "0.5", "73", "0", "45", "1.0", "46", "1.0", "77", "1", "4", "", "78", "1", "79", "1", "170", "1", "48", "1.0", "171", "1", "6", "", "172", "1", "173", "1", "174", "1", "140", "1.0", "141", "1.0", "175", "1", "7", "", "176", "1", "177", "1", "178", "1", "143", "1.0", "179", "1", "8", "", "270", "1", "271", "1", "272", "1", "145", "1.0", "146", "1.0", "273", "1", "9", "", "274", "1", "275", "1", "276", "1", "42", "1.0", "72", "1", "3", "", "73", "1", "74", "1", "75", "1", "94", "63", "0", "MLINESTYLE", "5", "22", "102", "{ACAD_REACTORS", "330", "10", "102", "}", "330", "10", "100", "AcDbMlineStyle", "2", "Standard", "70", "0", "3", "", "62", "256", "51", "90.0", "52", "90.0", "71", "2", "49", "0.5", "62", "256", "6", "BYLAYER", "49", "-0.5", "62", "256", "6", "BYLAYER", "0", "MLEADERSTYLE", "5", "2C", "102", "{ACAD_REACTORS", "330", "F", "102", "}", "330", "F", "100", "AcDbMLeaderStyle", "179", "2", "170", "2", "171", "1", "172", "0", "90", "2", "40", "0.0", "41", "0.0", "173", "1", "91", "-1056964608", "92", "-2", "290", "1", "42", "2.0", "291", "1", "43", "8.0", "3", "Standard", "44", "4.0", "300", "", "342", "29", "174", "1", "175", "1", "176", "0", "178", "1", "93", "-1056964608", "45", "4.0", "292", "0", "297", "0", "46", "4.0", "94", "-1056964608", "47", "1.0", "49", "1.0", "140", "1.0", "294", "1", "141", "0.0", "177", "0", "142", "1.0", "295", "0", "296", "0", "143", "3.75", "271", "0", "272", "9", "273", "9", "0", "DICTIONARY", "5", "2D", "330", "A", "100", "AcDbDictionary", "280", "1", "281", "1", "3", "CREATED_BY_EZDXF", "350", "2E", "3", "WRITTEN_BY_EZDXF", "350", "33", "0", "DICTIONARYVAR", "5", "2E", "330", "2D", "100", "DictionaryVariables", "280", "0", "1", "1.4.4 @ 2026-12-02T07:40:33.535276+00:00", "0", "DICTIONARYVAR", "5", "33", "330", "2D", "100", "DictionaryVariables", "280", "0", "1", "1.4.4 @ 2026-12-02T07:40:33.535848+00:00", "0", "ENDSEC", "0", "EOF"]], layerTemplate=["0", "LAYER", "5", "2F", "330", "1", "100", "AcDbSymbolTableRecord", "100", "AcDbLayerTableRecord", "2", "EXPORT_LAYER_PLACEHOLDER", "70", "0", "62", "7", "6", "Continuous", "370", "-3", "390", "13", "347", "21"], owner="17";
 let records=[], current=null, names=new Set(), handle=0x1000;
 for(let i=0;i<lines.length;i+=2){let c=lines[i],v=lines[i+1];if(c==='0'){current=['LWPOLYLINE','LINE','TEXT'].includes(v)?[c,v]:null;if(current)records.push(current);}else if(current){current.push(c,v);if(c==='8')names.add(v);}}
@@ -2862,7 +2921,8 @@ $('projectPdf').onchange=async()=>{
   $('projectCandidates').hidden=true;
   updateProjectLocation();
   refreshModel();
-  if(!file){status.textContent='';return;}
+  if(!file){status.textContent='';setSetupStatus('projectPdf','empty');return;}
+  setSetupStatus('projectPdf','loading');
   status.textContent='PDF에서 사업 위치를 읽는 중입니다.';
   try{
     const found=new Map(),surveyPoints=[];
@@ -2879,6 +2939,7 @@ $('projectPdf').onchange=async()=>{
     if(!projectLocations.length){
       status.textContent=surveyPoints.length?'CAD·지도 기준점 '+surveyPoints.length+'개를 읽었습니다.':
         chars?'사업 위치 항목에서 지번을 찾지 못했습니다.':'문자 추출이 가능한 PDF가 필요합니다.';
+      setSetupStatus('projectPdf',surveyPoints.length?'review':'error');
       refreshModel();
       return;
     }
@@ -2886,14 +2947,15 @@ $('projectPdf').onchange=async()=>{
     $('projectCandidates').hidden=projectLocations.length===1;
     if(projectLocations.length>1)select.selectedIndex=-1;
     status.textContent='사업 위치 후보를 선택하세요.';
+    setSetupStatus('projectPdf',projectLocations.length===1?'ready':'review');
     updateProjectLocation();
     refreshModel();
   }catch{
-    if(version===guideVersion)status.textContent='지침서 PDF를 읽지 못했습니다.';
+    if(version===guideVersion){status.textContent='지침서 PDF를 읽지 못했습니다.';setSetupStatus('projectPdf','error');}
   }
 };
 
-$('projectAddress').onchange=()=>{updateProjectLocation();refreshModel();};
+$('projectAddress').onchange=()=>{updateProjectLocation();setSetupStatus('projectPdf','ready');refreshModel();};
 
 const urbanRadius=500;
 const urbanGrid=11;
@@ -3764,7 +3826,7 @@ layoutItems.addEventListener('keydown',event=>{
 });
 document.addEventListener('pointerdown',event=>{
   if($('layoutSettingsPanel').hidden)return;
-  if(!$('layoutSettingsPanel').contains(event.target)&&!$('layoutSettingsToggle').contains(event.target))setLayoutSettingsOpen(false);
+  if(!event.target.closest('.project-setup')&&!$('layoutSettingsPanel').contains(event.target)&&!$('layoutSettingsToggle').contains(event.target))setLayoutSettingsOpen(false);
 });
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!$('layoutSettingsPanel').hidden){
@@ -3779,8 +3841,67 @@ window.visualViewport?.addEventListener('resize',positionLayoutSettings);
 if(typeof ResizeObserver!=='undefined'){
   const layoutSizeObserver=new ResizeObserver(positionLayoutSettings);
   layoutSizeObserver.observe(layoutItems);
-  for(const section of document.querySelectorAll('main>aside>.settings-group'))layoutSizeObserver.observe(section);
+  for(const section of document.querySelectorAll('main>aside>section'))layoutSizeObserver.observe(section);
 }
+const setupSteps=new Map([...document.querySelectorAll('.setup-step')].map(step=>[step.dataset.source,step]));
+function setSetupOpen(step,open){
+  const toggle=step.querySelector('.setup-toggle');
+  const content=$(toggle.getAttribute('aria-controls'));
+  if(!open&&content.contains(document.activeElement))toggle.focus({preventScroll:true});
+  toggle.setAttribute('aria-expanded',String(open));
+  content.inert=!open;
+}
+
+function setSetupStatus(id,state,collapse=true){
+  const step=setupSteps.get(id);
+  const input=$(id),files=[...input.files];
+  const filenames=files.map(file=>file.name).join(', ');
+  const summary=files.length>1?files.length+'개 파일':filenames;
+  const caption={empty:'파일 미등록',loading:'분석 중',ready:summary,review:'확인 필요',error:'파일 확인 오류'}[state];
+  const status=step.querySelector('.setup-state');
+  step.dataset.state=state;
+  status.textContent=caption;
+  status.title=[caption,filenames].filter(Boolean).join(' · ');
+  step.querySelector('.setup-toggle').setAttribute('aria-label',step.querySelector('.setup-label').textContent+' · '+caption);
+  const name=step.querySelector('.setup-file-name');
+  name.dataset.format??=name.textContent;
+  name.textContent=summary||name.dataset.format;
+  name.title=filenames;
+  input.title=filenames;
+  if(state==='ready'&&collapse)setSetupOpen(step,false);
+  else if(state==='error'||state==='review'||state==='empty')setSetupOpen(step,true);
+}
+
+for(const [id,step] of setupSteps){
+  const input=$(id),toggle=step.querySelector('.setup-toggle');
+  const upload=input.closest('.setup-upload'),error=step.querySelector('.setup-drop-error');
+  toggle.onclick=()=>setSetupOpen(step,toggle.getAttribute('aria-expanded')!=='true');
+  input.addEventListener('change',()=>{error.hidden=true;});
+  upload.ondragover=event=>{
+    if(!event.dataTransfer.types.includes('Files'))return;
+    event.preventDefault();
+    upload.classList.add('is-dragging');
+  };
+  upload.ondragleave=event=>{
+    if(!upload.contains(event.relatedTarget))upload.classList.remove('is-dragging');
+  };
+  upload.ondrop=event=>{
+    event.preventDefault();
+    upload.classList.remove('is-dragging');
+    const files=[...event.dataTransfer.files];
+    if(!files.length)return;
+    const accepted=input.accept.split(',');
+    if((!input.multiple&&files.length>1)||files.some(file=>!accepted.some(type=>type.startsWith('.')?
+      file.name.toLowerCase().endsWith(type):file.type===type))){
+      error.textContent=!input.multiple&&files.length>1?'파일을 하나만 놓으세요.':'지원하는 파일 형식을 확인하세요.';
+      error.hidden=false;
+      return;
+    }
+    input.files=event.dataTransfer.files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+}
+
 demo();
 document.fonts?.load('12px NanumSquareBold','중앙광장').then(()=>{draw();drawEditorPlan();}).catch(()=>{});
 </script></html>
