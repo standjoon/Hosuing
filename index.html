@@ -119,7 +119,7 @@ input[type=file]::file-selector-button{font:inherit;border:1px solid var(--contr
 .region-zoom{justify-content:flex-end}
 .region-heading button,.region-zoom button{width:auto;margin:0;padding:6px 10px}
 #regionChoice polygon[data-candidate]:hover{stroke:#124f62;stroke-width:2.5}
-</style><header>공동주택 규모검토 LAB <small>v0.3.47 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.48 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="settings-group"><h2>사업 지침서</h2>
 <label for="projectPdf">설계·입찰 지침서 (PDF)</label><input id="projectPdf" type="file" accept=".pdf,application/pdf">
 <p id="projectLocationStatus" role="status"></p>
 <div id="projectCandidates" hidden><label for="projectAddress">사업 위치 후보</label><select id="projectAddress"></select></div>
@@ -3040,63 +3040,123 @@ function urbanFeatures(elements,projection,parcel){
   return {polygons,roads};
 }
 
+// Reference point for the pilot parcel. This is an address point, not the project boundary.
+// Parcel and road-address match: Seoul's Nangok A2 listing and the public address directory.
+const pilotAddressPoints=new Map([
+  ['서울 관악구 신림동 687-2',[126.9197041,37.465782]],
+]);
+let addressPreview=null;
+
+function addressProjection(geo,center=[0,0]){
+  const radians=Math.PI/180,lat=geo[1]*radians;
+  const w=Math.sqrt(1-.00669438*Math.sin(lat)**2);
+  const east=6378137*Math.cos(lat)/w*radians*1000;
+  const north=6378137*(1-.00669438)/w**3*radians*1000;
+  return {center,geo,northOffset:0,
+    toCad:([x,y])=>[center[0]+(x-geo[0])*east,center[1]+(y-geo[1])*north],
+    toGeo:([x,y])=>[geo[0]+(x-center[0])/east,geo[1]+(y-center[1])/north]};
+}
+
+async function resolveProjectAddress(address,signal){
+  const pilot=pilotAddressPoints.get(address.replace(/^서울특별시\s+/,'서울 ').replace(/\s+/g,' ').trim());
+  if(pilot)return pilot;
+  const search=new URLSearchParams({q:address,format:'jsonv2',addressdetails:'1',countrycodes:'kr',limit:'3','accept-language':'ko'});
+  const matches=await urbanJson('https://nominatim.openstreetmap.org/search?'+search,signal);
+  const parts=address.split(/\s+/),number=parts.at(-1),neighborhood=parts.at(-2);
+  const exact=(Array.isArray(matches)?matches:[]).filter(match=>match.address?.house_number===number&&
+    Object.values(match.address).includes(neighborhood)&&validKoreanPoint([Number(match.lon),Number(match.lat)]));
+  if(exact.length!==1)throw Error('PDF 지번의 좌표를 확인하지 못했습니다.');
+  return [Number(exact[0].lon),Number(exact[0].lat)];
+}
+
+function prefetchAddressContext(address){
+  if(addressPreview?.address===address)return addressPreview;
+  addressPreview?.controller.abort();
+  addressPreview=null;
+  if(!address)return null;
+  const controller=new AbortController(),signal=controller.signal;
+  const coordinates=resolveProjectAddress(address,signal);
+  const data=coordinates.then(async geo=>{
+    const projection=addressProjection(geo);
+    const [map,terrain]=await Promise.allSettled([
+      loadUrbanMapWithFallback(geo,signal),loadUrbanElevation(projection,signal)
+    ]);
+    return {geo,map,terrain};
+  });
+  // Loading starts on PDF selection, even before a site or layout exists.
+  data.catch(()=>{});
+  addressPreview={address,controller,coordinates,data};
+  return addressPreview;
+}
+
 function updateUrbanContext(){
   const address=selectedProjectLocation()?.address??'';
-  const key=[site,siteReview?.survey,address,projectSurveyPoints];
+  const preview=prefetchAddressContext(address);
+  const parcel=site&&dxfBoundaries?site:null,survey=parcel?siteReview?.survey:null;
+  const key=[parcel,survey,address,projectSurveyPoints];
   if(urbanSource?.every((v,i)=>v===key[i]))return;
   urbanSource=key;
   urbanController?.abort();
   urbanContext=null;
   const status=$('urbanStatus');
   $('urbanAttribution').hidden=true;
-  if(!site||!dxfBoundaries){status.textContent='';return;}
-  const survey=siteReview?.survey,parcel=site;
-  if(!survey&&projectSurveyPoints.length<2){
-    status.textContent='주변 도시환경 대기 · DXF 지리참조 또는 PDF의 CAD·지도 기준점 2개가 필요합니다.';
+  const surveyed=Boolean(parcel&&(survey||projectSurveyPoints.length>=2));
+  if(!preview&&!surveyed){
+    status.textContent=parcel?'주변 500m를 불러오려면 사업 위치가 적힌 PDF를 올리세요.':'';
     return;
   }
-  const controller=new AbortController();
+  const controller=new AbortController(),signal=controller.signal;
   urbanController=controller;
-  status.textContent='대지의 실제 좌표를 확인하는 중입니다.';
+  status.textContent=preview?'PDF 주소의 주변 500m를 불러오는 중입니다.':'대지의 실제 좌표를 확인하는 중입니다.';
   void (async()=>{
     try{
-      const projection=await urbanProjection(survey,parcel);
-      if(controller.signal.aborted)return;
-      if(!projection)throw Error('도면 좌표계 또는 기준점이 일치하지 않습니다.');
-      let addressVerified=false;
-      if(address){
-        status.textContent='PDF의 지번과 도면 좌표를 대조하는 중입니다.';
-        const search=new URLSearchParams({q:address,format:'jsonv2',addressdetails:'1',countrycodes:'kr',limit:'3','accept-language':'ko'});
-        const matches=await urbanJson('https://nominatim.openstreetmap.org/search?'+search,controller.signal).catch(()=>[]);
-        if(controller.signal.aborted)return;
-        const number=address.match(/\d+(?:-\d+)?$/)?.[0];
-        const neighborhood=address.split(/\s+/).at(-2);
-        const exact=(Array.isArray(matches)?matches:[]).filter(match=>match.address?.house_number===number&&
-          Object.values(match.address).includes(neighborhood)&&validKoreanPoint([Number(match.lon),Number(match.lat)]));
-        if(exact.length){
-          addressVerified=exact.some(match=>Math.hypot(...projection.toCad([Number(match.lon),Number(match.lat)])
-            .map((n,i)=>n-projection.center[i]))<=urbanRadius*1000);
+      let projection,map,terrain,addressVerified=false,approximate=false;
+      if(surveyed){
+        projection=await urbanProjection(survey,parcel);
+        if(signal.aborted)return;
+        if(!projection)throw Error('도면 좌표계 또는 기준점이 일치하지 않습니다.');
+        const geo=await preview?.coordinates.catch(()=>null);
+        if(signal.aborted)return;
+        if(geo){
+          const point=projection.toCad(geo);
+          addressVerified=Math.hypot(point[0]-projection.center[0],point[1]-projection.center[1])<=urbanRadius*1000;
           if(!addressVerified)throw Error('PDF 지번과 DXF 좌표가 500m 이상 떨어져 있습니다.');
         }
+        [map,terrain]=await Promise.allSettled([loadUrbanMapWithFallback(projection.geo,signal),loadUrbanElevation(projection,signal)]);
+      }else{
+        const data=await preview.data;
+        if(signal.aborted)return;
+        ({map,terrain}=data);
+        if(!parcel){
+          status.textContent=map.status==='fulfilled'?'주변 500m 지도 조회 완료 · 배치 완료 후 3D에 표시합니다.':
+            '주변 지도 API 응답 오류 · 배치는 계속할 수 있습니다.';
+          return;
+        }
+        const [a,b,c,d]=bounds(parcel);
+        projection=addressProjection(data.geo,[(a+c)/2,(b+d)/2]);
+        approximate=true;
       }
-      status.textContent='반경 500m의 주변 지도와 표고를 불러오는 중입니다.';
-      const [map,terrain]=await Promise.allSettled([loadUrbanMapWithFallback(projection.geo,controller.signal),loadUrbanElevation(projection,controller.signal)]);
-      if(controller.signal.aborted)return;
+      if(signal.aborted)return;
       const features=map.status==='fulfilled'?urbanFeatures(map.value.elements,projection,parcel):{polygons:[],roads:[]};
-      urbanContext={...projection,...features,terrain:terrain.status==='fulfilled'?terrain.value:null};
+      let elevation=terrain.status==='fulfilled'?terrain.value:null;
+      if(approximate&&elevation){
+        const original=elevation,[cx,cy]=projection.center;
+        elevation={...original,at:(x,y)=>original.at(x-cx,y-cy)};
+      }
+      urbanContext={...projection,...features,terrain:elevation};
       const buildings=features.polygons.filter(p=>p.building);
       const unknown=buildings.filter(p=>!p.height).length,estimated=buildings.filter(p=>p.height?.estimated).length;
       status.textContent=(map.status==='fulfilled'?map.value.provider+' · OSM 건물 '+buildings.length+'개'+(estimated?' · 층수 추정 '+estimated+'개':'')+
         (unknown?' · 높이 미확인 '+unknown+'개는 외곽만 표시':''):'주변 지도 API 응답 오류 · 지도 미표시')+
-        (urbanContext.terrain?' · Copernicus 표고 · 대지 레벨은 CAD 기준':' · 표고 미확인, 평면 표시')+
-        (address?(addressVerified?' · PDF 지번 일치':' · PDF 지번 독립 확인 불가'):'');
-      $('urbanAttribution').hidden=map.status!=='fulfilled'&&!urbanContext.terrain&&!addressVerified;
+        (elevation?' · Copernicus 표고 · 대지 레벨은 CAD 기준':' · 표고 미확인')+
+        (approximate?' · PDF 대표 지번 중심 임시 정렬':addressVerified?' · PDF 지번 일치':'');
+      $('urbanAttribution').hidden=map.status!=='fulfilled'&&!elevation&&!addressVerified;
       $('osmCredit').hidden=map.status!=='fulfilled'&&!addressVerified;
       $('tileCredit').hidden=map.value?.provider!=='OpenFreeMap';
-      $('terrainCredit').hidden=!urbanContext.terrain;
+      $('terrainCredit').hidden=!elevation;
       refreshModel();
     }catch(error){
-      if(!controller.signal.aborted)status.textContent=error.message;
+      if(!signal.aborted)status.textContent=error.message;
     }
   })();
 }
