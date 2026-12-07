@@ -240,7 +240,7 @@ main>aside{background:#fff}
 .design-control{margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
 .sidebar-tools{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}
 @media(prefers-reduced-motion:reduce){.setup-module,.setup-disc,.setup-arrow,.setup-content,.setup-step::before{transition:none}.setup-step[data-state=loading] .setup-disc::after,.setup-step.setup-finishing .setup-disc::after{animation:none}}
-</style><header>공동주택 규모검토 LAB <small>v0.3.72 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
+</style><header>공동주택 규모검토 LAB <small>v0.3.73 · DXF 규모검토 실험</small></header><main><aside aria-label="프로젝트 설정"><section class="project-setup" aria-labelledby="projectSetupTitle"><h2 id="projectSetupTitle" class="sidebar-heading">PROJECT SETUP <span>프로젝트 자료 설정</span></h2>
 <section class="setup-step" data-source="projectPdf" data-state="empty"><div class="setup-module">
 <h3><button type="button" class="setup-toggle" aria-expanded="true" aria-controls="projectPdfSetup"><span class="setup-number" aria-hidden="true">01</span><span class="setup-disc"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5 M10 16h5"/></svg><svg class="field-icon setup-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L19 8"/></svg></span><span><span class="setup-label">사업 지침서</span><span class="setup-state" aria-hidden="true">파일 미등록</span></span><svg class="field-icon setup-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></h3>
 <div id="projectPdfSetup" class="setup-content"><div><div class="setup-body"><label class="setup-upload"><svg class="field-icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 10.4 1.5A3.4 3.4 0 0 1 19 17 M12 21V12 M9 15l3-3 3 3"/></svg><span>파일을 드래그하거나 선택</span><span class="setup-file-name">PDF</span><input id="projectPdf" type="file" accept=".pdf,application/pdf" aria-label="설계·입찰 지침서 (PDF)"></label><p class="setup-drop-error" role="status" hidden></p>
@@ -1791,9 +1791,9 @@ if(rawFixed&&(!Number.isSafeInteger(fixed)||fixed<1))throw Error('고정 동 수
 if(!templates.length)throw Error('배치에 사용할 유닛 DXF 또는 주동 외곽이 없습니다. 업로드 상태를 확인하세요.');
 const input=settings();
 const {h,t}=input;
-const tolerance=.5;
-const lower=Math.ceil(t*(1-tolerance/100)-1e-9);
-const upper=t;
+const tolerance=Math.floor(t/100);
+const lower=t-tolerance;
+const upper=t+tolerance;
 const errorOf=n=>Math.abs(t-n);
 const directional=false;
 const confirmed=confirmedRegulations(h,input.f,input.r,directional);
@@ -1938,7 +1938,7 @@ for(let k=0;k<attempts&&pools.length;k++){
   const pool=refine?groups[best[0].axis]:pools[poolIndex%pools.length];
   // If the target is still short, revisit every axis and allow tighter
   // mid-rise placements while selecting by their net household capacity.
-  const capacitySearch=k>=160&&score<t;
+  const capacitySearch=k>=160&&score<lower;
   const floorStart=capacitySearch&&refine?1:minimumFloors[Math.floor(k/pools.length)%minimumFloors.length];
   const b=[];
   let capacity=0;
@@ -2005,9 +2005,9 @@ for(let k=0;k<attempts&&pools.length;k++){
   }
   if(fixed&&b.length<fixed)continue;
   if(best.length&&capacity<lower&&capacity<Math.min(score,t)&&score<=t)continue;
-  // When all buildings at their legal caps still fit the target, that
+  // When all buildings at their legal caps are at or below the target, that
   // assignment is already the best household count for this footprint set.
-  if(capacity<=upper&&b.length&&(!fixed||b.length===fixed)&&(!retry||!exploredLayouts.has(layoutKey(b)))){
+  if(capacity<=t&&b.length&&(!fixed||b.length===fixed)&&(!retry||!exploredLayouts.has(layoutKey(b)))){
     const state={count:capacity,sectors:0,skyline:0,cost:0,items:[]};
     for(const building of b){
       const profile=profilesFor(building,floorStart).find(p=>p.households===building.cap*building.m.units);
@@ -2077,7 +2077,7 @@ layoutSpacing=h*r;
 layoutConstraints={templates,f,maxStep,directional,zoneRules,t,southSettings};
 placed=best;
 draw();
-const outcome=best.length ? best.length+'개 동 · '+score+' / '+t+'세대'+(score===t?' · 정확히 목표 달성':(score>=lower&&score<=upper?' · 허용 범위 충족':' · 목표 미달 (탐색 한계, 불가능 확정 아님)')+' · '+(score>t?'+'+(score-t):(score-t))+'세대') :
+const outcome=best.length ? best.length+'개 동 · '+score+' / '+t+'세대'+(score===t?' · 정확히 목표 달성':(score>=lower&&score<=upper?' · 허용 범위 충족':' · 1% 허용 범위 밖 (탐색 한계, 불가능 확정 아님)')+' · '+(score>t?'+'+(score-t):(score-t))+'세대') :
   fixed?'고정 '+fixed+'개 동 조건에서 배치안을 찾지 못했습니다.':'배치 결과 없음';
 const trial=best.some(item=>item.m.referenceOnly) ?
   (useDefaultLibrary?' · 기본 라이브러리 검토용 배치':' · 실험 배치') : '';
